@@ -1,0 +1,60 @@
+# --- R / RStudio -------------------------------------------------------------
+.Rproj.user/
+.Rhistory
+.RData
+.Ruserdata
+*.Rproj
+.httr-oauth
+.DS_Store
+# Rscript's default graphics device when a plot is print()-ed non-interactively
+# with no device open (e.g. running templates/*.R or examples/*/analysis.R
+# directly from a terminal) - a harmless side effect, not a deliverable.
+Rplots.pdf
+
+# --- renv ----------------------------------------------------------------
+# Keep renv.lock, renv/activate.R and renv/settings.json (needed by anyone
+# who clones the repo and runs renv::restore()); ignore the local library
+# and staging area, which are machine-specific and can be large.
+renv/library/
+renv/staging/
+renv/sandbox/
+renv/local/
+renv/python/
+
+# --- Secrets -----------------------------------------------------------------
+.Renviron
+.env
+*.pem
+*.key
+
+# --- Your own data and analysis output ---------------------------------------
+# Never commit real/raw datasets or your own run's results (see data/README.md).
+# examples/*/results/ are intentionally NOT covered by this rule: they hold
+# committed output from the three example scripts on public/simulated data.
+data/raw/*
+!data/raw/.gitkeep
+data/processed/*
+!data/processed/.gitkeep
+data/external/*
+!data/external/.gitkeep
+
+results/*
+!results/.gitkeep
+!results/figures/.gitkeep
+!results/tables/.gitkeep
+!results/models/.gitkeep
+!results/reports/.gitkeep
+
+# --- R Markdown / knitr build artefacts ---------------------------------------
+# Generated reports (HTML/PDF rendered from vignettes/*.Rmd) are regenerable
+# and not committed; render locally with rmarkdown::render().
+vignettes/*.html
+vignettes/*.pdf
+*_files/
+*_cache/
+
+# --- OS ------------------------------------------------------------------
+Thumbs.db
+
+# --- Local tooling config (not part of the project) ---------------------
+.claude/

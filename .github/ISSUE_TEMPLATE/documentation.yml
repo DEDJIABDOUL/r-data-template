@@ -1,0 +1,27 @@
+name: Documentation issue
+description: Something in README.md or docs/ is missing, unclear, or inconsistent with the code.
+title: "[Docs]: "
+labels: ["documentation"]
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Which page?
+      placeholder: "docs/statistics.md, README.md, examples/medical/README.md, ..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: issue
+    attributes:
+      label: What's wrong or missing?
+      description: Quote the section if possible. If the docs describe behavior that doesn't match the code, please link the relevant function/file.
+    validations:
+      required: true
+
+  - type: textarea
+    id: suggestion
+    attributes:
+      label: Suggested fix (optional)
+    validations:
+      required: false

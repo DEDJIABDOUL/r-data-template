@@ -1,0 +1,64 @@
+name: Bug report
+description: Something in the template, R/ modules, or an example doesn't work as documented.
+title: "[Bug]: "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: description
+    attributes:
+      label: Description
+      description: What happened, and what did you expect instead?
+    validations:
+      required: true
+
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Minimal steps or a minimal reproducible R snippet.
+      placeholder: |
+        source("R/load_all.R")
+        df <- simulate_dataset(50)
+        ...
+    validations:
+      required: true
+
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+
+  - type: textarea
+    id: error
+    attributes:
+      label: Error message / console output
+      render: shell
+    validations:
+      required: false
+
+  - type: input
+    id: r-version
+    attributes:
+      label: R version
+      description: Output of R.version.string
+      placeholder: "R version 4.6.0 (2026-04-24)"
+    validations:
+      required: true
+
+  - type: input
+    id: os
+    attributes:
+      label: Operating system
+      placeholder: "Windows 11 / macOS 15 / Ubuntu 24.04"
+    validations:
+      required: true
+
+  - type: textarea
+    id: session-info
+    attributes:
+      label: sessionInfo() (optional but very helpful)
+      render: shell
+    validations:
+      required: false

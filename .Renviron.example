@@ -1,0 +1,32 @@
+# ==============================================================================
+# .Renviron.example
+# ------------------------------------------------------------------------------
+# Template for local environment variables (database credentials, API keys).
+#
+# Usage:
+#   1. Copy this file to `.Renviron` in the repository root:
+#        cp .Renviron.example .Renviron
+#   2. Fill in your actual values in `.Renviron`.
+#   3. Restart your R session (.Renviron is only read at startup).
+#
+# `.Renviron` is listed in .gitignore and must NEVER be committed. This
+# example file intentionally contains no real values.
+# ==============================================================================
+
+# --- SQL database (see R/import.R::import_sql() / docs/data_import.md) ------
+DB_DRIVER=sqlite
+DB_HOST=
+DB_PORT=
+DB_NAME=
+DB_USER=
+DB_PASSWORD=
+
+# --- Example usage in R ------------------------------------------------------
+# con <- DBI::dbConnect(
+#   RPostgres::Postgres(),
+#   dbname   = Sys.getenv("DB_NAME"),
+#   host     = Sys.getenv("DB_HOST"),
+#   port     = Sys.getenv("DB_PORT"),
+#   user     = Sys.getenv("DB_USER"),
+#   password = Sys.getenv("DB_PASSWORD")
+# )

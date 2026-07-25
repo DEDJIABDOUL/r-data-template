@@ -1,0 +1,10 @@
+"metrique","valeur"
+"Accuracy",0.8983
+"Kappa",0.7951
+"Sensitivity",0.8889
+"Specificity",0.9062
+"Precision (PPV)",0.8889
+"NPV",0.9062
+"F1",0.8889
+"Balanced Accuracy",0.8976
+"AUC",0.9294

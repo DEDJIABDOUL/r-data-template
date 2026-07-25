@@ -1,0 +1,5 @@
+"variable","groupe","n","test","statistique","p_value","ic_95_bas","ic_95_haut","taille_effet","mesure_effet","p_ajustee","p_value_f","p_ajustee_f","significatif","etoiles"
+"biomarker_1","condition",75,"ANOVA",43.5678,3.98423710914378e-13,NA,NA,0.5476,"eta squared",1.59369484365751e-12,"<0.001","<0.001","Oui","***"
+"biomarker_2","condition",75,"ANOVA",13.3619,1.160902081727e-05,NA,NA,0.2707,"eta squared",2.32180416345399e-05,"<0.001","<0.001","Oui","***"
+"biomarker_4","condition",75,"ANOVA",4.7237,0.0118137560052077,NA,NA,0.116,"eta squared",0.0157516746736103,"0.012","0.016","Oui","*"
+"biomarker_3","condition",75,"ANOVA",0.8027,0.452087674205169,NA,NA,0.0218,"eta squared",0.452087674205169,"0.452","0.452","Non","ns"

@@ -1,0 +1,25 @@
+linters: linters_with_defaults(
+    line_length_linter(100),
+    object_name_linter(styles = c("snake_case", "SNAKE_CASE")),
+    commented_code_linter = NULL,
+    # object_usage_linter is disabled project-wide: it produces two
+    # systematic classes of false positive here, not real bugs.
+    #   1. R/ is intentionally a set of source()-d files, not a package with
+    #      a NAMESPACE (see docs/project_structure.md) - lintr therefore
+    #      cannot see that e.g. has_pkg() or default_palette(), defined in
+    #      one file, is available when another file is source()-d after it
+    #      via R/load_all.R, and flags every cross-file call as an unknown
+    #      global function.
+    #   2. Every ggplot2::aes(x, y, colour = group) call trips "no visible
+    #      binding for global variable" - this is standard ggplot2
+    #      non-standard evaluation, not an undefined variable.
+    object_usage_linter = NULL
+  )
+exclusions: list(
+    "renv",
+    "templates/analyse_donnees_template.R" = list(object_name_linter = Inf, line_length_linter = Inf),
+    # %||% is a well-established infix-operator idiom (base R 4.4+, and long
+    # predating that in the tidyverse/rlang ecosystem); it doesn't match
+    # snake_case and isn't meant to.
+    "R/utils.R" = list(object_name_linter = Inf)
+  )

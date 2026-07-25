@@ -1,0 +1,28 @@
+cff-version: 1.2.0
+message: "If you use this template in your research or teaching, please cite it as below."
+title: "Universal R Data Analysis Template"
+type: software
+authors:
+  - given-names: "Abdoul Batinou"
+    family-names: "Dedji"
+    # >>> TODO: add your ORCID if you have one, e.g.:
+    # orcid: "https://orcid.org/0000-0000-0000-0000"
+repository-code: "https://github.com/DEDJIABDOUL/r-data-template"
+license: MIT
+version: 0.1.0
+date-released: "2026-07-25"
+keywords:
+  - R
+  - data-analysis
+  - biostatistics
+  - bioinformatics
+  - reproducible-research
+  - clinical-data
+  - genomics
+abstract: >
+  A modular, reproducible and extensible R template for medical, biological,
+  clinical and genomic data analysis: quality control, cleaning, exploratory
+  analysis, statistical testing, visualization, machine learning, survival
+  analysis and a genomics-specific differential-expression pipeline,
+  available both as a single-file template and as a tested, composable
+  function library.

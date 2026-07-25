@@ -1,0 +1,143 @@
+---
+title: "Introduction to the Universal R Data Analysis Template"
+author: "Abdoul Batinou Dedji"
+date: "`r Sys.Date()`"
+output:
+  html_document:
+    toc: true
+    toc_float: true
+    theme: readable
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE, warning = FALSE, message = FALSE,
+                      fig.width = 7, fig.height = 5)
+
+find_repo_root <- function(start = getwd()) {
+  d <- normalizePath(start, mustWork = TRUE)
+  for (i in 1:6) {
+    if (file.exists(file.path(d, "R", "load_all.R"))) return(d)
+    parent <- dirname(d); if (parent == d) break; d <- parent
+  }
+  stop("Could not locate the repository root (R/load_all.R not found).")
+}
+source(file.path(find_repo_root(), "R", "load_all.R"))
+```
+
+## Why this template exists
+
+Most "starter" data-analysis scripts fall into one of two traps: a single
+600-line file that only ever worked for the one dataset it was written for,
+or a full R package that is overkill for a one-off study. This repository
+tries to sit in between: a single, self-contained template
+(`templates/analyse_donnees_template.R`) for quick, disposable analyses, and
+the same underlying logic exposed as ~80 small, tested, composable functions
+in `R/` for anyone who wants to write their own pipeline. This vignette
+demonstrates the `R/` side end to end, on the built-in public demo dataset.
+
+## 1. Import
+
+```{r import}
+set.seed(123)
+data_raw <- import_demo()
+dim(data_raw)
+```
+
+`import_demo()` downloads the public UCI Heart Disease (Cleveland) dataset
+(303 patients, 14 variables, no personally identifying information). If you
+are offline, it falls back automatically to `simulate_dataset()`, which has
+the same structure — this document renders identically either way.
+
+## 2. Quality control
+
+```{r qc}
+qc <- quality_control(data_raw, bounds = list(age = c(0, 120), chol = c(50, 700)))
+subset(qc$constantes, statut != "OK")
+head(qc$manquants[qc$manquants$n_manquants > 0, ])
+```
+
+## 3. Cleaning
+
+Explicit typing is the step most likely to silently break an adapted
+analysis: categorical codes (`sex`, `cp`, `target`, ...) are integers on
+import and must be told apart from truly continuous variables.
+
+```{r cleaning}
+data_clean <- clean_dataset(
+  data_raw,
+  factors = c("sex", "cp", "fbs", "restecg", "exang", "slope", "ca", "thal", "target"),
+  numerics = c("age", "trestbps", "chol", "thalach", "oldpeak")
+)
+data_clean$target <- recode_safe(data_clean$target,
+                                 c("0" = "No", "1" = "Yes", "2" = "Yes", "3" = "Yes", "4" = "Yes"))
+data_clean$target <- stats::relevel(droplevels(data_clean$target), ref = "No")
+data_clean <- handle_missing(data_clean, strategy = "median_mode")
+str(data_clean[, c("age", "sex", "cp", "target")])
+```
+
+## 4. Exploratory data analysis
+
+```{r eda}
+plot_numeric(data_clean, "age")
+```
+
+```{r eda2}
+plot_group_compare(data_clean, "chol", "target")
+```
+
+## 5. Statistics
+
+```{r stats}
+VARS <- detect_var_types(data_clean)
+num_vars <- setdiff(VARS$numeric, "target")
+cat_vars <- setdiff(VARS$categorical, "target")
+
+tests_results <- run_statistical_tests(data_clean, num_vars, cat_vars, "target")
+knitr::kable(tests_results[, c("variable", "test", "p_value_f", "p_ajustee_f", "significatif")])
+```
+
+Every p-value above is Benjamini-Hochberg corrected for the number of
+variables tested — see `vignette` companion doc `docs/statistics.md` for the
+full decision tree behind the automatic test selection.
+
+## 6. Logistic regression (inference)
+
+```{r logistic}
+predictors <- setdiff(names(data_clean), "target")
+fit <- fit_logistic_model(data_clean, "target", predictors, select_aic = TRUE)
+or_table <- odds_ratio_table(fit$model_selected)
+knitr::kable(or_table[, c("term", "odds_ratio", "conf.low", "conf.high", "interpretation")])
+```
+
+```{r forest}
+plot_forest_or(or_table)
+```
+
+## 7. Machine learning (prediction)
+
+```{r ml}
+ml_data <- data_clean[stats::complete.cases(data_clean), , drop = FALSE]
+ml <- train_ml_model(ml_data, "target", problem_type = "classification",
+                     method = "logistic", seed = 123)
+ev <- evaluate_classification(ml$predictions, ml$positive_class)
+knitr::kable(ev$metrics)
+```
+
+```{r roc}
+if (!is.null(ev$roc)) plot_roc_curve(ev$roc)
+```
+
+## Next steps
+
+* Domain-specific narrower workflows: [`examples/medical/`](../examples/medical/),
+  [`examples/biological/`](../examples/biological/),
+  [`examples/genomic/`](../examples/genomic/) — each with its own README.
+* Full parameter reference: `docs/configuration.md`.
+* Methodology behind every automated choice above: `docs/statistics.md`,
+  `docs/machine_learning.md`.
+
+## Session info
+
+```{r session}
+sessionInfo()
+```
