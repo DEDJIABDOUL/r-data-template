@@ -33,10 +33,16 @@ been anonymised and public for decades).
 6. **Logistic regression (inference)** — `fit_logistic_model()` +
    `odds_ratio_table()` + a forest plot of adjusted odds ratios.
 7. **Machine learning (prediction)** — `train_ml_model()` (stratified
-   train/test split, 5-fold cross-validation) then `evaluate_classification()`
-   for accuracy, sensitivity, specificity, F1 and AUC, with an ROC curve and
-   confusion matrix.
+   train/test split, 5-fold cross-validation, `positive_class = "Yes"` set
+   explicitly — see [`docs/machine_learning.md`](../../docs/machine_learning.md)
+   for why this must never be left to its alphabetical default) then
+   `evaluate_classification()` for accuracy, sensitivity, specificity, F1 and
+   AUC, with an ROC curve and confusion matrix.
 8. **Report** — `generate_report()` writes a plain-text summary.
+
+Every function used above is documented with a runnable example in
+[`documentation/index.html`](../../documentation/index.html#exemple-medical),
+which mirrors this exact script end-to-end with its real generated figures.
 
 ## Run it
 

@@ -36,6 +36,23 @@ test_that("plot_pca_individuals and plot_pca_scree run on a run_pca() result", {
   expect_s3_class(plot_pca_variables(pca), "ggplot")
 })
 
+test_that("plot_ridgeline/plot_lollipop/plot_dumbbell return ggplot objects, NULL if invalid", {
+  df <- simulate_dataset(n = 60, seed = 1)
+  df <- convert_types(df, factors = c("sex", "target"))
+
+  expect_s3_class(plot_ridgeline(df, "chol", "target"), "ggplot")
+  expect_null(plot_ridgeline(df, "not_a_column", "target"))
+
+  genes <- data.frame(gene = paste0("g", 1:10), effet = stats::rnorm(10))
+  expect_s3_class(plot_lollipop(genes, "gene", "effet"), "ggplot")
+  expect_null(plot_lollipop(genes, "not_a_column", "effet"))
+
+  paired <- data.frame(patient = paste0("p", 1:8),
+                       avant = stats::rnorm(8, 10), apres = stats::rnorm(8, 12))
+  expect_s3_class(plot_dumbbell(paired, "patient", "avant", "apres"), "ggplot")
+  expect_null(plot_dumbbell(paired, "patient", "avant", "not_a_column"))
+})
+
 test_that("save_plot and save_table write files under the expected directories", {
   tmp <- tempfile("rdatatest_")
   dirs <- create_project_dirs(tmp)

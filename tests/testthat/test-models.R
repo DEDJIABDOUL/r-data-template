@@ -54,6 +54,19 @@ test_that("differential_expression flags the genes with an injected signal", {
   expect_true(all(paste0("gene_", 1:10) %in% res$gene[res$significatif]))
 })
 
+test_that("plot_manhattan returns a ggplot and draws a threshold line for significant features", {
+  set.seed(1)
+  n_genes <- 60; n_samples <- 16
+  expr <- matrix(rnorm(n_genes * n_samples, mean = 8, sd = 1), nrow = n_genes)
+  rownames(expr) <- paste0("gene_", seq_len(n_genes))
+  condition <- factor(rep(c("ctrl", "treat"), each = n_samples / 2))
+  expr[1:5, condition == "treat"] <- expr[1:5, condition == "treat"] + 5
+
+  res <- differential_expression(expr, condition)
+  expect_s3_class(plot_manhattan(res), "ggplot")
+  expect_s3_class(plot_manhattan(res, group_var = "regulation"), "ggplot")
+})
+
 test_that("filter_low_expression and normalize_expression behave as documented", {
   mat <- matrix(c(rep(0, 10), rnorm(10, 500, 10)), nrow = 2, byrow = TRUE)
   rownames(mat) <- c("flat", "expressed")

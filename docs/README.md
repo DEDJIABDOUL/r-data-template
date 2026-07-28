@@ -1,12 +1,19 @@
 # Documentation Index
 
+> Looking for a per-function reference with runnable code examples instead of
+> conceptual/methodological guidance? See
+> [`documentation/index.html`](../documentation/index.html) (open directly in
+> a browser) — every module and function in `R/`, illustrated end-to-end with
+> the medical pipeline's real output.
+
 | Topic | Read when... |
 |---|---|
 | [installation.md](installation.md) | Setting up R, RStudio, Git and package dependencies for the first time |
 | [getting_started.md](getting_started.md) | Running your first analysis with this template |
 | [project_structure.md](project_structure.md) | Understanding why the repository is laid out this way |
 | [configuration.md](configuration.md) | Looking up every configurable parameter and its default |
-| [data_import.md](data_import.md) | Connecting to CSV, Excel, RDS or a SQL database |
+| [data_import.md](data_import.md) | Connecting to CSV, Excel, RDS or a SQL database, and combining several sources |
+| [pipeline_resilience.md](pipeline_resilience.md) | Isolating step failures, checkpointing/resuming a long script, or moving to `targets` |
 | [data_preprocessing.md](data_preprocessing.md) | Cleaning, missing data, outliers, transformations |
 | [exploratory_data_analysis.md](exploratory_data_analysis.md) | Auto-generated EDA plots |
 | [statistics.md](statistics.md) | How tests are selected, effect sizes, multiple-testing correction |

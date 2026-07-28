@@ -144,6 +144,60 @@ plot_volcano <- function(res_de, fdr_threshold = 0.05, lfc_threshold = 1,
                   x = "log2 fold change", y = "-log10(p-value)", colour = NULL)
 }
 
+#' Manhattan-style plot of per-feature significance
+#'
+#' Classic genomics representation: every tested feature (gene, SNP, probe)
+#' plotted by index on the x-axis and `-log10(p-value)` on the y-axis, with
+#' a significance threshold line. Complements [plot_volcano()] when features
+#' have a natural ordering (e.g. chromosome position) or when the panel is
+#' large enough that a compact "how many features cross the threshold"
+#' overview is more useful than fold-change.
+#'
+#' Assumes `res_de` rows are already in the desired left-to-right plotting
+#' order (e.g. by chromosome/position) — reorder it beforehand if needed;
+#' this function does not reorder rows itself.
+#'
+#' @param res_de Result of [differential_expression()] (or any data frame
+#'   with `P.Value`, `adj.P.Val` and, optionally, a colouring column named in
+#'   `group_var`).
+#' @param group_var Optional column name used to colour/alternate features
+#'   (e.g. chromosome). If `NULL`, features are coloured by
+#'   `res_de$regulation` when present, else a single colour is used.
+#' @param fdr_threshold Adjusted p-value threshold used to draw the
+#'   significance line (drawn on the raw `-log10(p)` scale, at the largest
+#'   raw p-value that is still significant at this FDR).
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object.
+#' @export
+plot_manhattan <- function(res_de, group_var = NULL, fdr_threshold = 0.05,
+                           palette = default_palette()) {
+  d <- res_de
+  d$idx  <- seq_len(nrow(d))
+  d$logp <- -log10(d$P.Value)
+
+  seuil <- suppressWarnings(max(d$P.Value[d$adj.P.Val < fdr_threshold], na.rm = TRUE))
+  colour_var <- if (!is.null(group_var) && group_var %in% names(d)) group_var
+                else if ("regulation" %in% names(d)) "regulation" else NULL
+
+  p <- ggplot2::ggplot(d, ggplot2::aes(x = idx, y = logp))
+  p <- if (!is.null(colour_var)) {
+    n_lvl <- length(unique(d[[colour_var]]))
+    p + ggplot2::geom_point(ggplot2::aes(colour = .data[[colour_var]]), alpha = .75, size = 1.6) +
+      ggplot2::scale_colour_manual(values = rep(palette, length.out = n_lvl))
+  } else {
+    p + ggplot2::geom_point(colour = palette[1], alpha = .75, size = 1.6)
+  }
+
+  if (is.finite(seuil)) {
+    p <- p + ggplot2::geom_hline(yintercept = -log10(seuil), linetype = "dashed", colour = "grey40")
+  }
+
+  p + ggplot2::labs(title = "Manhattan plot: significance across features",
+                    subtitle = paste0("Dashed line: FDR = ", fdr_threshold),
+                    x = "Feature index", y = expression(-log[10](p)), colour = NULL)
+}
+
 #' Heatmap of the top differentially-expressed features
 #'
 #' Per-gene z-scores (row-wise centring/scaling) so every gene's expression

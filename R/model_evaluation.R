@@ -23,9 +23,11 @@
 
 #' Evaluate a classification model's predictions
 #'
-#' @param predictions Data frame with `observe`, `predit`, `probabilite`, as
-#'   produced by [train_ml_model()].
-#' @param positive_class The positive class level.
+#' @param predictions Data frame with `observe`, `predit`, `probabilite`
+#'   (the predicted probability of `positive_class`), as produced by
+#'   [train_ml_model()].
+#' @param positive_class The positive class level (must match one of
+#'   `levels(predictions$observe)`).
 #'
 #' @return A list with `confusion_matrix` (`caret::confusionMatrix` object),
 #'   `metrics` (data frame), `roc` (a `pROC::roc` object, if `pROC` is
@@ -38,8 +40,14 @@ evaluate_classification <- function(predictions, positive_class) {
   roc_obj <- NULL
   auc_val <- NA_real_
   if (has_pkg("pROC")) {
+    # `levels = c(control, case)` must be derived from `positive_class`, not
+    # from the factor's own (typically alphabetical) level order: otherwise
+    # the ROC direction/AUC silently inverts whenever `positive_class` isn't
+    # alphabetically last - exactly the failure mode `positive_class` exists
+    # to prevent (see R/machine_learning.R::train_ml_model()).
+    negative_class <- setdiff(levels(predictions$observe), positive_class)
     roc_obj <- pROC::roc(response = predictions$observe, predictor = predictions$probabilite,
-                         levels = levels(predictions$observe), direction = "<", quiet = TRUE)
+                         levels = c(negative_class, positive_class), direction = "<", quiet = TRUE)
     auc_val <- as.numeric(pROC::auc(roc_obj))
   }
 

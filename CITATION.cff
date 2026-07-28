@@ -9,8 +9,8 @@ authors:
     # orcid: "https://orcid.org/0000-0000-0000-0000"
 repository-code: "https://github.com/DEDJIABDOUL/r-data-template"
 license: MIT
-version: 0.1.0
-date-released: "2026-07-25"
+version: 1.0.1
+date-released: "2026-07-28"
 keywords:
   - R
   - data-analysis

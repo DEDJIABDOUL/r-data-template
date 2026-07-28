@@ -24,13 +24,27 @@ ml <- train_ml_model(data_final, target_var = "target",
                      problem_type = "classification",   # or "regression"
                      method = "logistic",                # see table below
                      train_ratio = 0.80, cv_folds = 5, cv_repeats = 1,
-                     class_threshold = 0.50, seed = 123)
+                     class_threshold = 0.50,
+                     positive_class = "Dead",             # ALWAYS set this explicitly
+                     seed = 123)
 
 ml$model          # caret::train object
 ml$train_set, ml$test_set
 ml$predictions    # observe / predit / probabilite (classification)
 ml$positive_class
 ```
+
+**Always pass `positive_class` explicitly for a classification target.** If
+omitted, it defaults to the 2nd level of `target_var` in whatever order R
+already assigned (typically alphabetical) — for a target coded
+`"Alive"`/`"Dead"`, that silently picks `"Alive"` (it sorts first) as the
+*negative* class and `"Dead"` as positive only by alphabetical accident.
+Get the label wrong (e.g. a target coded `"Negative"`/`"Positive"`, where
+alphabetical order happens to match clinical intent) and every downstream
+metric — sensitivity, specificity, the ROC curve's direction — is silently
+inverted, with no error raised. `train_ml_model()` prints a `message()`
+naming the class it defaulted to whenever `positive_class` is left `NULL`,
+precisely so this default is never silent.
 
 | `method` | `caret` algorithm | Extra package |
 |---|---|---|
@@ -40,6 +54,14 @@ ml$positive_class
 | `svm` | `svmRadial` | `kernlab` |
 | `knn` | `knn` | — |
 | `xgboost` | `xgbTree` | `xgboost` |
+
+The three "extra package" backends are installed on demand (only when that
+`method` is actually chosen — see `ensure_packages()` in
+[`R/packages.R`](../R/packages.R)) rather than by every project, but their
+exact versions **are** pinned in `renv.lock`, so choosing `random_forest`,
+`svm` or `xgboost` after `renv::restore()` reproduces the same version
+another analyst or CI run used, instead of silently pulling whatever is
+current on CRAN that day.
 
 `class_threshold` defaults to 0.5; lower it in a screening context to favour
 sensitivity (fewer false negatives) at the cost of specificity.

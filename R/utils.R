@@ -93,7 +93,8 @@ detect_var_types <- function(df, max_levels_factor = 10) {
 #' @param create Logical; create the directories on disk. Default `TRUE`.
 #'
 #' @return A named list of paths: `root`, `tables`, `figures`, `models`,
-#'   `predictions`, `reports`.
+#'   `predictions`, `reports`, `checkpoints` (the latter for use with
+#'   [run_step()]).
 #' @export
 create_project_dirs <- function(output_dir = "results", create = TRUE) {
   dirs <- list(
@@ -102,7 +103,8 @@ create_project_dirs <- function(output_dir = "results", create = TRUE) {
     figures     = file.path(output_dir, "figures"),
     models      = file.path(output_dir, "models"),
     predictions = file.path(output_dir, "predictions"),
-    reports     = file.path(output_dir, "reports")
+    reports     = file.path(output_dir, "reports"),
+    checkpoints = file.path(output_dir, "checkpoints")
   )
   if (isTRUE(create)) {
     invisible(lapply(dirs, dir.create, recursive = TRUE, showWarnings = FALSE))

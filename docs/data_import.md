@@ -72,6 +72,42 @@ patients, 14 variables, no personally identifiable information. Falls back
 to `simulate_dataset()` automatically if there is no network connection, so
 example code always runs.
 
+## Combining several sources
+
+`import_multi()` imports and combines several sources in one call, in either
+of the two situations that actually come up in practice:
+
+```r
+# Same schema repeated across files (several centres/waves) -> stack rows
+res <- import_multi(
+  list(list(source = "csv", path = "data/raw/centre_a.csv", name = "centre_a"),
+       list(source = "csv", path = "data/raw/centre_b.csv", name = "centre_b")),
+  mode = "bind_rows")
+
+res$report      # ALWAYS inspect this first: columns missing from a source,
+                 # or present everywhere but with an inconsistent type
+data_raw <- res$data   # combined data frame, with a `.source` column
+
+# Complementary variables for the same subjects (e.g. clinical + genomic
+# data for the same patients) -> join on a common key
+res <- import_multi(
+  list(list(source = "csv", path = "data/raw/clinical.csv", name = "clinical"),
+       list(source = "csv", path = "data/raw/genomic.csv",  name = "genomic")),
+  mode = "full_join", by = "patient_id")
+```
+
+Column names are harmonised with `janitor::clean_names()` by default
+(`harmonize_names = TRUE`) before combining, so `"Patient ID"` /
+`"patient_id"` / `"PatientID"` across files are recognised as the same
+column. **This never silently drops or misaligns a column** — `res$report`
+lists every column missing from at least one source and every column with
+an inconsistent type across sources, so you catch a schema mismatch before
+it corrupts downstream statistics rather than after.
+
+For 3+ sources sharing a non-`by` column name under `mode = "full_join"`,
+rename conflicting columns first — see the function's documentation
+(`?import_multi`) for why.
+
 ## Adding a new source
 
 1. Write `import_xxx()` returning a `data.frame`.

@@ -43,28 +43,55 @@ ml_method_map <- function() {
 #' @param cv_folds,cv_repeats Cross-validation folds/repeats.
 #' @param class_threshold Decision threshold for classification (default
 #'   `0.5`); lower it to favour sensitivity (e.g. in screening contexts).
+#' @param positive_class The outcome level to treat as "positive" (the
+#'   disease/event/failure class whose probability is thresholded and whose
+#'   sensitivity/specificity/ROC direction is reported) — one of the
+#'   original levels of `df[[target_var]]`, *before* `make.names()`
+#'   sanitisation. **Always set this explicitly for a real analysis**: if
+#'   left `NULL`, it defaults to the second level of `target_var` in
+#'   whatever order R already assigned to it (typically alphabetical), which
+#'   silently picks the wrong class for labels such as `"Alive"`/`"Dead"`
+#'   (`"Alive"` sorts first) and inverts every classification metric without
+#'   raising an error. A one-time `message()` is printed when the default is
+#'   used, naming the class it picked.
 #' @param seed Random seed for the split and the model fit.
 #'
 #' @return A list with `model` (the `caret::train` object, or `NULL` on
 #'   failure), `train_set`, `test_set`, `predictions` (data frame with
 #'   `observe`, `predit`, and `probabilite` for classification), and
-#'   `positive_class` (classification only).
+#'   `positive_class` (classification only; the resolved, `make.names()`-
+#'   sanitised level actually used).
 #' @export
 train_ml_model <- function(df, target_var, problem_type = "classification",
                            method = "logistic", train_ratio = 0.80,
                            cv_folds = 5, cv_repeats = 1, class_threshold = 0.5,
-                           seed = 123) {
+                           positive_class = NULL, seed = 123) {
   if (!has_pkg("caret")) stop("Package 'caret' is required for train_ml_model().")
 
   ml_data <- df
   y_ml <- ml_data[[target_var]]
-  positive_class <- NULL
 
   if (problem_type == "classification") {
     if (!is.factor(y_ml)) y_ml <- as.factor(y_ml)
-    levels(y_ml) <- make.names(levels(y_ml))
+    lvls_original <- levels(y_ml)
+
+    if (!is.null(positive_class)) {
+      if (!positive_class %in% lvls_original) {
+        stop("positive_class = '", positive_class, "' is not a level of '", target_var,
+            "' (levels: ", paste(lvls_original, collapse = ", "), ")")
+      }
+    } else {
+      positive_class <- lvls_original[2]
+      message("[train_ml_model] positive_class not specified: defaulting to '",
+             positive_class, "' (2nd level of '", target_var, "'; levels are ",
+             paste(lvls_original, collapse = ", "), "). This determines the direction of ",
+             "sensitivity/specificity and the ROC curve - pass positive_class explicitly ",
+             "(the disease/event/failure class) rather than relying on this default.")
+    }
+
+    levels(y_ml) <- make.names(lvls_original)
+    positive_class <- make.names(lvls_original)[lvls_original == positive_class]
     ml_data[[target_var]] <- y_ml
-    positive_class <- levels(y_ml)[2]
   }
 
   set.seed(seed)

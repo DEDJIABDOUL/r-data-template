@@ -111,7 +111,7 @@ if (!is.null(p_forest)) save_plot(p_forest, "06_forest_plot_or", dirs, height = 
 section("7. Machine learning: logistic regression classifier")
 ml_data <- data_clean[stats::complete.cases(data_clean), , drop = FALSE]
 ml <- train_ml_model(ml_data, "target", problem_type = "classification",
-                     method = "logistic", seed = SEED)
+                     method = "logistic", positive_class = "Yes", seed = SEED)
 
 if (!is.null(ml$model)) {
   ev <- evaluate_classification(ml$predictions, ml$positive_class)

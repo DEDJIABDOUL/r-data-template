@@ -18,7 +18,8 @@
   "utils.R",                     # generic helpers (%||%, check_var, detect_var_types, ...)
   "config.R",                    # default_config(), default_palette(), theme_projet()
   "packages.R",                  # ensure_packages(), has_pkg(), package_groups()
-  "import.R",                    # import_csv/excel/sql/rds/demo, import_data()
+  "import.R",                    # import_csv/excel/sql/rds/demo, import_data(), import_multi()
+  "pipeline.R",                  # run_step(), pipeline_status() - error isolation + checkpointing
   "quality_control.R",           # quality_control()
   "cleaning.R",                  # convert_types(), recode_safe(), clean_dataset()
   "missing_data.R",              # summarise_missing(), impute_median_mode(), handle_missing()

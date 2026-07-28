@@ -28,11 +28,17 @@ overkill for a one-off analysis. This project tries to sit in between:
   Copy it into a new project, edit the configuration block at the top, and
   run only the sections you need. It has no dependency on the rest of this
   repository — it is designed to be lifted out and used standalone.
-* **[`R/`](R/)** contains the same underlying logic, refactored into ~80
-  small, independently-tested, documented functions (`source()`-able, see
-  [`R/load_all.R`](R/load_all.R)) for people who want to compose their own
-  pipeline instead of editing a monolithic script. The three worked
-  [`examples/`](examples/) are built entirely on top of `R/`.
+* **[`R/`](R/)** contains the same underlying logic, refactored into ~90
+  small, independently-tested, documented functions across 21 modules
+  (`source()`-able, see [`R/load_all.R`](R/load_all.R)) for people who want to
+  compose their own pipeline instead of editing a monolithic script. The
+  three worked [`examples/`](examples/) are built entirely on top of `R/`.
+* **[`documentation/index.html`](documentation/index.html)** is a browsable,
+  self-contained HTML reference of every module and function in `R/` —
+  signature, description and a runnable code example each, organised in
+  pipeline order and illustrated end-to-end with the real output of the
+  medical example (UCI Heart Disease). Open it directly in a browser; no
+  server or build step required.
 
 Both are kept in sync conceptually (same statistical logic, same defaults)
 but are not code-duplicated in lockstep — see
@@ -54,20 +60,21 @@ and regulatory approval. See [`docs/medical_data.md`](docs/medical_data.md).
 
 | Area | What's implemented |
 |---|---|
-| Import | CSV, Excel, RDS, SQL (SQLite/PostgreSQL/MySQL via DBI), built-in demo dataset (UCI Heart Disease) |
+| Import | CSV, Excel, RDS, SQL (SQLite/PostgreSQL/MySQL via DBI), built-in demo dataset (UCI Heart Disease), multi-source combination (`import_multi()`: stack rows or join on a key, with a column-alignment report) |
+| Pipeline resilience | `run_step()`/`pipeline_status()`: isolate a step's failure instead of stopping the whole script, with optional on-disk checkpointing so a re-run doesn't recompute finished steps |
 | Quality control | Duplicates, constant/near-constant columns, missing values, rare factor levels, implausible values |
 | Cleaning | Column-name standardisation, explicit type conversion, safe factor recoding |
 | Missing data | Quantification + 5 strategies (none / drop rows / drop columns / median-mode / multiple imputation via `mice`) |
 | Outliers | IQR (Tukey), z-score, robust (MAD) z-score, winsorisation |
 | EDA | Auto-generated distribution, categorical, scatter, and group-comparison plots |
 | Statistics | Adaptive test selection (t/Welch/Mann-Whitney/ANOVA/Kruskal-Wallis/Chi²/Fisher) with normality/variance checks, effect sizes, Benjamini-Hochberg / Bonferroni correction |
-| Visualization | `ggplot2` + `patchwork`, colour-blind-safe palette, publication export (300–600 dpi, PNG/PDF/TIFF) |
+| Visualization | `ggplot2` + `patchwork`, colour-blind-safe palette, publication export (300–600 dpi, PNG/PDF/TIFF); ridgeline, lollipop, dumbbell and Manhattan-style plots for domain-specific comparisons |
 | Multivariate | Logistic/linear regression, odds ratios + forest plot, VIF, AIC stepwise selection |
 | Dimensionality reduction | PCA (scree, individuals, variable loadings), k-means (elbow method) |
-| Machine learning | `caret`-based training (logistic/linear/random forest/SVM/kNN/xgboost), stratified split, cross-validation, no data leakage by design |
-| Model evaluation | Accuracy, sensitivity/specificity, F1, AUC/ROC, confusion matrix, RMSE/MAE/R² |
+| Machine learning | `caret`-based training (logistic/linear/random forest/SVM/kNN/xgboost), stratified split, cross-validation, no data leakage by design, explicit `positive_class` (never inferred silently from factor level order) |
+| Model evaluation | Accuracy, sensitivity/specificity, F1, AUC/ROC (direction derived from `positive_class`, not level order), confusion matrix, RMSE/MAE/R² |
 | Survival analysis | Kaplan-Meier, log-rank test, Cox proportional hazards, `cox.zph()` assumption check |
-| Genomics/omics | Low-expression filtering, normalisation, PCA batch-effect QC, differential expression (`limma`, with a dependency-free fallback), volcano plot, heatmap |
+| Genomics/omics | Low-expression filtering, normalisation, PCA batch-effect QC, differential expression (`limma`, with a dependency-free fallback), volcano plot, Manhattan-style plot, heatmap |
 
 Anything not in this table (e.g. a fourth example template, cloud data
 connectors) is **not implemented** — see the individual `docs/*.md` pages for
@@ -166,6 +173,7 @@ Full walkthrough: [`docs/installation.md`](docs/installation.md) ·
 | [`data/`](data/) | Where your own raw/processed data lives (git-ignored, never committed) |
 | [`results/`](results/) | Default output directory for your own analyses (git-ignored) |
 | [`docs/`](docs/) | Full documentation (installation, configuration, statistics, ML, reproducibility, FAQ...) |
+| [`documentation/`](documentation/) | Browsable HTML function reference (`index.html` + `style.css` + `figures/`) — every module/function with a code example, illustrated by the medical pipeline |
 | [`vignettes/`](vignettes/) | Longer-form workflow write-ups |
 | [`tests/`](tests/) | `testthat` unit tests for every function in `R/` |
 | [`.github/`](.github/) | CI workflows, issue templates, PR template |
@@ -206,6 +214,11 @@ configuration reference, data import, preprocessing, EDA, statistics,
 visualization, machine learning, medical/biological/genomic specifics,
 survival analysis, reproducibility, troubleshooting and FAQ. Start at
 [`docs/README.md`](docs/README.md).
+
+For a browsable, per-function reference (signature + description + a
+runnable example for every function in `R/`, illustrated end-to-end with the
+medical pipeline's real output), open
+[`documentation/index.html`](documentation/index.html) in a browser.
 
 ## Reproducibility
 

@@ -44,6 +44,7 @@ results/*
 !results/tables/.gitkeep
 !results/models/.gitkeep
 !results/reports/.gitkeep
+!results/checkpoints/.gitkeep
 
 # --- R Markdown / knitr build artefacts ---------------------------------------
 # Generated reports (HTML/PDF rendered from vignettes/*.Rmd) are regenerable

@@ -1,0 +1,1028 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>r-data-template : Documentation complète</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div class="layout">
+
+<aside class="sidebar">
+  <div class="sidebar-header">
+    <div class="logo">r-data-template</div>
+    <div class="subtitle">Documentation complète : modules, fonctions, pipeline</div>
+  </div>
+  <nav>
+    <ul>
+      <li><a class="nav-link" href="#vue-ensemble">Vue d'ensemble</a></li>
+      <li><a class="nav-link nav-link-featured" href="#exemple-medical"><svg class="icon" viewBox="0 0 24 24" width="14" height="14" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg> Exemple : pipeline médical</a></li>
+    </ul>
+    <div class="nav-group-title">Fondations</div>
+    <ul>
+      <li><a class="nav-link" href="#mod-config">Configuration <span class="count">config.R</span></a></li>
+      <li><a class="nav-link" href="#mod-packages">Gestion des paquets <span class="count">packages.R</span></a></li>
+      <li><a class="nav-link" href="#mod-utils">Utilitaires <span class="count">utils.R</span></a></li>
+      <li><a class="nav-link" href="#mod-pipeline">Résilience du pipeline <span class="count">pipeline.R</span></a></li>
+    </ul>
+    <div class="nav-group-title">Données</div>
+    <ul>
+      <li><a class="nav-link" href="#mod-import">Import <span class="count">import.R</span></a></li>
+      <li><a class="nav-link" href="#mod-quality">Contrôle qualité <span class="count">quality_control.R</span></a></li>
+      <li><a class="nav-link" href="#mod-cleaning">Nettoyage <span class="count">cleaning.R</span></a></li>
+      <li><a class="nav-link" href="#mod-missing">Données manquantes <span class="count">missing_data.R</span></a></li>
+      <li><a class="nav-link" href="#mod-outliers">Valeurs aberrantes <span class="count">outliers.R</span></a></li>
+      <li><a class="nav-link" href="#mod-transformation">Transformation <span class="count">transformation.R</span></a></li>
+    </ul>
+    <div class="nav-group-title">Analyse</div>
+    <ul>
+      <li><a class="nav-link" href="#mod-eda">Analyse exploratoire <span class="count">eda.R</span></a></li>
+      <li><a class="nav-link" href="#mod-statistics">Statistiques <span class="count">statistics.R</span></a></li>
+      <li><a class="nav-link" href="#mod-visualization">Visualisation <span class="count">visualization.R</span></a></li>
+      <li><a class="nav-link" href="#mod-multivariate">Analyse multivariée <span class="count">multivariate.R</span></a></li>
+      <li><a class="nav-link" href="#mod-dimred">Réduction de dimension <span class="count">dimensionality_reduction.R</span></a></li>
+    </ul>
+    <div class="nav-group-title">Modélisation</div>
+    <ul>
+      <li><a class="nav-link" href="#mod-ml">Machine learning <span class="count">machine_learning.R</span></a></li>
+      <li><a class="nav-link" href="#mod-modeleval">Évaluation des modèles <span class="count">model_evaluation.R</span></a></li>
+      <li><a class="nav-link" href="#mod-survival">Analyse de survie <span class="count">survival_analysis.R</span></a></li>
+      <li><a class="nav-link" href="#mod-genomic">Génomique <span class="count">genomic_analysis.R</span></a></li>
+    </ul>
+    <div class="nav-group-title">Sorties</div>
+    <ul>
+      <li><a class="nav-link" href="#mod-export">Export <span class="count">export.R</span></a></li>
+    </ul>
+  </nav>
+</aside>
+
+<main>
+
+<section id="vue-ensemble" class="hero">
+  <h1>r-data-template : Documentation complète</h1>
+  <p class="lead">
+    Référence exhaustive de chaque module et fonction de la bibliothèque <code>R/</code> :
+    signature, description, exemple de code exécutable, organisée dans l'ordre du
+    pipeline (import, contrôle qualité, nettoyage, prétraitement, analyse
+    exploratoire, statistiques, visualisation, modélisation, survie et génomique,
+    export), illustrée de bout en bout par l'exemple médical réel (données UCI Heart
+    Disease).
+  </p>
+  <div class="stat-row">
+    <div class="stat-tile"><div class="n">21</div><div class="label">modules R/</div></div>
+    <div class="stat-tile"><div class="n">~88</div><div class="label">fonctions documentées</div></div>
+    <div class="stat-tile"><div class="n">3</div><div class="label">pipelines d'exemple</div></div>
+    <div class="stat-tile"><div class="n">12</div><div class="label">étapes du pipeline type</div></div>
+  </div>
+  <div class="callout">
+    Cette page complète (sans remplacer) la documentation Markdown de
+    <code>docs/</code> ; elle sert de référence technique par fonction, avec du code
+    R prêt à copier-coller pour chacune. <code>docs/README.md</code> reste le point
+    d'entrée conceptuel (installation, méthodologie, garde-fous).
+  </div>
+</section>
+
+<section id="exemple-medical" class="module-section">
+  <h2><svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M6 3h12v18l-6-4-6 4V3z"/></svg> Exemple complet : pipeline médical (UCI Heart Disease)</h2>
+  <p class="module-desc">
+    <code>examples/medical/analysis.R</code> : 303 patients, 14 variables, dataset
+    public et anonymisé. Illustre les 8 étapes du pipeline clinique de bout en bout ;
+    chaque graphique ci-dessous est la sortie réelle, déjà générée, de ce script.
+  </p>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 1-3</span>
+    <h3>Import, contrôle qualité, nettoyage</h3>
+    <p class="fn-desc">
+      <code>sex</code>/<code>cp</code>/<code>target</code>... sont codées en petits
+      entiers dans le fichier brut et seraient silencieusement traitées comme
+      numériques sans conversion explicite. On recode aussi <code>target</code> en
+      libellés lisibles et on fixe la référence (<code>"No"</code>) pour que les
+      odds ratios de l'étape 6 s'interprètent naturellement.
+    </p>
+<pre><code>source("R/load_all.R")
+data_raw <- import_demo(seed = 123)                     # UCI Heart Disease, 303 x 14
+qc <- quality_control(data_raw, bounds = list(age = c(0, 120), trestbps = c(50, 250)))
+
+VARS_FACTOR  <- c("sex", "cp", "fbs", "restecg", "exang", "slope", "ca", "thal", "target")
+VARS_NUMERIC <- c("age", "trestbps", "chol", "thalach", "oldpeak")
+data_clean <- clean_dataset(data_raw, factors = VARS_FACTOR, numerics = VARS_NUMERIC,
+                            drop_constant = qc$constantes$variable[qc$constantes$statut == "CONSTANTE"])
+
+data_clean$sex    <- recode_safe(data_clean$sex,    c("0" = "Female", "1" = "Male"))
+data_clean$target <- recode_safe(data_clean$target, c("0" = "No", "1" = "Yes", "2" = "Yes",
+                                                      "3" = "Yes", "4" = "Yes"))
+data_clean$target <- stats::relevel(droplevels(data_clean$target), ref = "No")
+data_clean <- handle_missing(data_clean, strategy = "median_mode")</code></pre>
+  </div>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 4</span>
+    <h3>Analyse exploratoire</h3>
+    <p class="fn-desc">Distribution des variables numériques et comparaison par groupe (malade / non).</p>
+<pre><code>save_plot(plot_numeric(data_clean, "age"),   "04_num_age",   dirs, width = 10, height = 7)
+save_plot(plot_numeric(data_clean, "chol"),  "04_num_chol",  dirs, width = 10, height = 7)
+save_plot(plot_group_compare(data_clean, "age", "target"), "04_age_by_target", dirs)</code></pre>
+    <div class="figure-grid">
+      <div class="figure-card">
+        <img src="figures/04_num_age.png" alt="Distribution de age : histogramme, densité, boxplot, Q-Q plot">
+        <div class="caption"><code>plot_numeric(data_clean, "age")</code> : panel 2×2 (histogramme, densité, boxplot, Q-Q)</div>
+      </div>
+      <div class="figure-card">
+        <img src="figures/04_num_chol.png" alt="Distribution de chol">
+        <div class="caption"><code>plot_numeric(data_clean, "chol")</code></div>
+      </div>
+      <div class="figure-card">
+        <img src="figures/04_num_trestbps.png" alt="Distribution de trestbps">
+        <div class="caption"><code>plot_numeric(data_clean, "trestbps")</code></div>
+      </div>
+      <div class="figure-card">
+        <img src="figures/04_age_by_target.png" alt="Âge par statut cardiaque">
+        <div class="caption"><code>plot_group_compare(data_clean, "age", "target")</code> : violon, boxplot et jitter, avec p-value Mann-Whitney annotée</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 5</span>
+    <h3>Tests statistiques (correction multiple-tests)</h3>
+    <p class="fn-desc">Sélection automatique du test adapté par variable, correction de Benjamini-Hochberg. Extrait réel des résultats :</p>
+<pre><code>tests_results <- run_statistical_tests(data_clean, NUM_VARS, CAT_VARS, "target")</code></pre>
+    <table class="data-table">
+      <tr><th>Variable</th><th>Test</th><th>p (brute)</th><th>p (ajustée BH)</th><th>Significatif</th></tr>
+      <tr><td>thal</td><td>Chi-squared</td><td>&lt;0.001</td><td>&lt;0.001</td><td>Oui ***</td></tr>
+      <tr><td>cp</td><td>Chi-squared</td><td>&lt;0.001</td><td>&lt;0.001</td><td>Oui ***</td></tr>
+      <tr><td>thalach</td><td>Mann-Whitney</td><td>&lt;0.001</td><td>&lt;0.001</td><td>Oui ***</td></tr>
+      <tr><td>age</td><td>Mann-Whitney</td><td>&lt;0.001</td><td>&lt;0.001</td><td>Oui ***</td></tr>
+      <tr><td>trestbps</td><td>Mann-Whitney</td><td>0.026</td><td>0.031</td><td>Oui *</td></tr>
+      <tr><td>fbs</td><td>Chi-squared</td><td>0.781</td><td>0.781</td><td>Non</td></tr>
+    </table>
+  </div>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 6</span>
+    <h3>Régression logistique (inférence) : odds ratios ajustés</h3>
+    <p class="fn-desc">Modèle multivarié avec sélection AIC pas-à-pas ; les odds ratios se lisent "toutes choses égales par ailleurs".</p>
+<pre><code>fit <- fit_logistic_model(data_clean, "target", predictors, select_aic = TRUE)
+or_table <- odds_ratio_table(fit$model_selected)
+save_plot(plot_forest_or(or_table), "06_forest_plot_or", dirs, height = 7)</code></pre>
+    <table class="data-table">
+      <tr><th>Terme</th><th>OR</th><th>IC 95%</th><th>p</th><th>Interprétation</th></tr>
+      <tr class="risk"><td>sexMale</td><td>4.34</td><td>[1.67 – 12.11]</td><td>0.004</td><td class="badge"><span class="badge risk">Risk factor</span></td></tr>
+      <tr class="risk"><td>cp4</td><td>12.98</td><td>[3.55 – 54.26]</td><td>&lt;0.001</td><td class="badge"><span class="badge risk">Risk factor</span></td></tr>
+      <tr class="risk"><td>ca2</td><td>18.85</td><td>[4.81 – 84.84]</td><td>&lt;0.001</td><td class="badge"><span class="badge risk">Risk factor</span></td></tr>
+      <tr><td>cp2</td><td>3.86</td><td>[0.84 – 18.83]</td><td>0.085</td><td class="badge"><span class="badge ns">Not significant</span></td></tr>
+    </table>
+    <div class="figure-grid">
+      <div class="figure-card">
+        <img src="figures/06_forest_plot_or.png" alt="Forest plot des odds ratios">
+        <div class="caption"><code>plot_forest_or(or_table)</code> : échelle log10, OR = 1 correspond à l'absence d'effet</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 7</span>
+    <h3>Machine learning (prédiction) : classification et ROC/AUC</h3>
+    <p class="fn-desc">
+      Split stratifié 80/20, validation croisée, prétraitement appris sur train
+      uniquement. <code>positive_class</code> est fixé explicitement à
+      <code>"Yes"</code> ; ne jamais laisser ce paramètre par défaut sur une vraie
+      analyse (voir <a href="#fn-train_ml_model">train_ml_model()</a>).
+    </p>
+<pre><code>ml_data <- data_clean[stats::complete.cases(data_clean), , drop = FALSE]
+ml <- train_ml_model(ml_data, "target", problem_type = "classification",
+                     method = "logistic", positive_class = "Yes", seed = 123)
+ev <- evaluate_classification(ml$predictions, ml$positive_class)</code></pre>
+    <table class="data-table">
+      <tr><th>Métrique</th><th>Valeur</th></tr>
+      <tr><td>Accuracy</td><td>0.898</td></tr>
+      <tr><td>Sensitivity</td><td>0.889</td></tr>
+      <tr><td>Specificity</td><td>0.906</td></tr>
+      <tr><td>F1</td><td>0.889</td></tr>
+      <tr><td>AUC</td><td>0.929</td></tr>
+    </table>
+    <div class="figure-grid">
+      <div class="figure-card">
+        <img src="figures/07_roc_curve.png" alt="Courbe ROC">
+        <div class="caption"><code>plot_roc_curve(ev$roc)</code> : AUC = 0.929</div>
+      </div>
+      <div class="figure-card">
+        <img src="figures/07_confusion_matrix.png" alt="Matrice de confusion">
+        <div class="caption"><code>plot_confusion_matrix(ev$confusion_matrix)</code></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="fn-card">
+    <span class="step-banner">ÉTAPE 8</span>
+    <h3>Rapport de synthèse</h3>
+<pre><code>generate_report(file.path(dirs$reports, "summary_report.txt"),
+                project_name = "Medical example - Heart Disease",
+                data_type = "medical", data_source = "demo (UCI Heart Disease)",
+                seed = 123, data_raw = data_raw, data_final = data_clean,
+                tests_results = tests_results, metrics = ev$metrics)</code></pre>
+    <p class="fn-desc">Rappelle les limites (p-values automatiques, corrélation ≠ causalité, validation externe nécessaire) et journalise <code>sessionInfo()</code> pour la traçabilité.</p>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : config.R
+     ============================================================================ -->
+<section id="mod-config" class="module-section">
+  <h2>Configuration <code>R/config.R</code></h2>
+  <p class="module-desc">Configuration par défaut centralisée, palette de couleurs et thème ggplot2 uniques utilisés par toutes les fonctions de tracé.</p>
+
+  <div class="fn-card" id="fn-default_config">
+    <h3>default_config()</h3>
+    <p class="fn-desc">Retourne la liste nommée des valeurs par défaut du projet (seed, alpha, dossiers de sortie, seuils ML...), à surcharger sélectivement.</p>
+<pre><code>cfg <- default_config()
+cfg$SEED           # 123
+cfg2 <- modifyList(default_config(), list(SEED = 42, ALPHA = 0.01))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-default_palette">
+    <h3>default_palette()</h3>
+    <p class="fn-desc">Palette de 8 couleurs façon Okabe-Ito, sans danger pour le daltonisme, utilisée par toutes les fonctions <code>plot_*()</code>.</p>
+<pre><code>default_palette()
+# "#0072B2" "#D55E00" "#009E73" "#CC79A7" "#E69F00" "#56B4E9" "#F0E442" "#999999"</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-theme_projet">
+    <h3>theme_projet(base_size = 12)</h3>
+    <p class="fn-desc">Thème <code>ggplot2</code> unifié (titres en gras, légende en bas, grille minimale) appliqué implicitement dans tout le projet.</p>
+<pre><code>ggplot2::ggplot(mtcars, ggplot2::aes(mpg, hp)) + ggplot2::geom_point() + theme_projet()</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : packages.R
+     ============================================================================ -->
+<section id="mod-packages" class="module-section">
+  <h2>Gestion des paquets <code>R/packages.R</code></h2>
+  <p class="module-desc">Installation/chargement tolérant aux paquets manquants : un paquet indisponible dégrade une section au lieu d'arrêter tout le script.</p>
+
+  <div class="fn-card" id="fn-ensure_packages">
+    <h3>ensure_packages(pkgs, load = TRUE, bioc = FALSE, auto_install = TRUE, cran_mirror = "https://cloud.r-project.org")</h3>
+    <p class="fn-desc">Installe (si besoin) puis charge une liste de paquets ; les échecs deviennent des <code>warning()</code>, jamais des <code>stop()</code>.</p>
+<pre><code>ensure_packages(c("dplyr", "ggplot2"))
+ensure_packages("limma", bioc = TRUE)   # via BiocManager::install()</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-has_pkg">
+    <h3>has_pkg(p)</h3>
+    <p class="fn-desc">Vérifie la disponibilité d'un ou plusieurs paquets <strong>sans</strong> les charger. Utilisé dans presque toutes les fonctions du projet pour dégrader gracieusement.</p>
+<pre><code>has_pkg("base")
+has_pkg(c("stats", "utils"))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-package_groups">
+    <h3>package_groups()</h3>
+    <p class="fn-desc">Groupes fonctionnels de paquets (<code>core</code>, <code>viz</code>, <code>import</code>, <code>stats</code>, <code>ml</code>, <code>biostat</code>, <code>bioc</code>) utilisés par le template et les exemples.</p>
+<pre><code>package_groups()$ml       # c("caret", "pROC")
+package_groups()$biostat  # c("survival", "survminer")</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : utils.R
+     ============================================================================ -->
+<section id="mod-utils" class="module-section">
+  <h2>Utilitaires <code>R/utils.R</code></h2>
+  <p class="module-desc">Fonctions génériques utilisées par tous les autres modules.</p>
+
+  <div class="fn-card" id="fn-op-or">
+    <h3>%||%(a, b)</h3>
+    <p class="fn-desc">Opérateur de valeur par défaut : retourne <code>b</code> si <code>a</code> est <code>NULL</code>/vide, sinon <code>a</code>.</p>
+<pre><code>NULL %||% "defaut"     # "defaut"
+"valeur" %||% "defaut"  # "valeur"</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-check_var">
+    <h3>check_var(df, varname)</h3>
+    <p class="fn-desc">Vérifie qu'un nom de colonne (chaîne de longueur 1, non <code>NULL</code>) existe bien dans le data frame. Utilisé en garde d'entrée par toutes les fonctions <code>plot_*()</code>.</p>
+<pre><code>check_var(mtcars, "mpg")          # TRUE
+check_var(mtcars, "not_a_column") # FALSE</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-detect_var_types">
+    <h3>detect_var_types(df, max_levels_factor = 10)</h3>
+    <p class="fn-desc">Classe chaque colonne en <code>numeric</code>/<code>categorical</code>/<code>date</code> : base de toute l'automatisation (EDA, tests, ML).</p>
+<pre><code>vt <- detect_var_types(mtcars)
+vt$numeric      # colonnes numériques continues
+vt$categorical  # colonnes catégorielles + binaires
+vt$table        # data frame variable / type</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-create_project_dirs">
+    <h3>create_project_dirs(output_dir = "results", create = TRUE)</h3>
+    <p class="fn-desc">Crée/retourne l'arborescence standard de sortie : <code>tables</code>, <code>figures</code>, <code>models</code>, <code>predictions</code>, <code>reports</code>, <code>checkpoints</code> (ce dernier pour <a href="#fn-run_step">run_step()</a>).</p>
+<pre><code>dirs <- create_project_dirs("results")
+dirs$figures   # "results/figures"
+dirs$checkpoints</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-log_msg">
+    <h3>log_msg(..., log_file = NULL, verbose = TRUE)</h3>
+    <p class="fn-desc">Message horodaté, affiché et/ou ajouté à un fichier de log.</p>
+<pre><code>log_msg("Import termine : ", nrow(df), " lignes")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-section">
+    <h3>section(titre, log_file = NULL)</h3>
+    <p class="fn-desc">Bannière de section formatée dans la console, utilisée par le template et les exemples pour délimiter chaque étape.</p>
+<pre><code>section("4. Analyse exploratoire")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-format_p">
+    <h3>format_p(p, digits = 3)</h3>
+    <p class="fn-desc">Formate des p-values (<code>"&lt;0.001"</code> en-dessous du seuil).</p>
+<pre><code>format_p(c(0.04231, 0.0002, NA))  # "0.042"  "<0.001"  NA</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-signif_stars">
+    <h3>signif_stars(p)</h3>
+    <p class="fn-desc">Convertit des p-values en étoiles de significativité (<code>***</code>/<code>**</code>/<code>*</code>/<code>ns</code>).</p>
+<pre><code>signif_stars(c(0.0005, 0.02, 0.2))  # "***" "*" "ns"</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : pipeline.R
+     ============================================================================ -->
+<section id="mod-pipeline" class="module-section">
+  <h2>Résilience du pipeline <code>R/pipeline.R</code></h2>
+  <p class="module-desc">
+    Un script séquentiel classique s'arrête entièrement à la première erreur.
+    <code>run_step()</code> isole chaque étape (log + poursuite au lieu d'arrêt) et
+    peut sauvegarder son résultat en <code>.rds</code> pour ne jamais le recalculer
+    inutilement. Voir <code>docs/pipeline_resilience.md</code> (et l'alternative
+    <code>targets</code> pour des pipelines plus complexes/ramifiés).
+  </p>
+
+  <div class="fn-card" id="fn-run_step">
+    <h3>run_step(name, expr, checkpoint_dir = NULL, overwrite = FALSE, log_file = NULL)</h3>
+    <p class="fn-desc">Exécute <code>expr</code>, journalise succès/échec, et recharge depuis le checkpoint si un fichier existe déjà (sauf <code>overwrite = TRUE</code>). Retourne <code>NULL</code> en cas d'échec, sans arrêter le script.</p>
+<pre><code>dirs <- create_project_dirs("results")
+data_raw   <- run_step("import", import_demo(), checkpoint_dir = dirs$checkpoints)
+data_clean <- run_step("cleaning", clean_dataset(data_raw), checkpoint_dir = dirs$checkpoints)
+pipeline_status()   # bilan : quelle étape a réussi / échoué / été rechargée</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-pipeline_status">
+    <h3>pipeline_status(reset = FALSE)</h3>
+    <p class="fn-desc">Historique de tous les appels <code>run_step()</code> de la session en cours : étape, statut (<code>ok</code>/<code>failed</code>/<code>skipped_cached</code>), message d'erreur, horodatage.</p>
+<pre><code>pipeline_status()
+pipeline_status(reset = TRUE)  # vide l'historique après l'avoir retourné</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : import.R
+     ============================================================================ -->
+<section id="mod-import" class="module-section">
+  <h2>Import <code>R/import.R</code></h2>
+  <p class="module-desc">Import multi-source. Règle d'or : l'objet retourné est traité comme brut et lecture-seule, toute transformation crée un nouvel objet.</p>
+
+  <div class="fn-card" id="fn-import_csv">
+    <h3>import_csv(path, sep = ",", dec = ".", na = c("", "NA", "N/A", "?", "-", "999", "missing"), header = TRUE)</h3>
+    <p class="fn-desc">Lecture CSV/TXT via <code>readr::read_delim()</code> si disponible, sinon <code>utils::read.csv()</code>.</p>
+<pre><code>df <- import_csv("data/raw/data.csv", sep = ";", dec = ",")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_excel">
+    <h3>import_excel(path, sheet = 1, na = c(...))</h3>
+    <p class="fn-desc">Lecture Excel via <code>readxl</code> (requis, erreur claire sinon).</p>
+<pre><code>df <- import_excel("data/raw/data.xlsx", sheet = "Sheet1")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_sql">
+    <h3>import_sql(query, driver = "sqlite", dbname, host = NULL, port = NULL, user = NULL, password = NULL)</h3>
+    <p class="fn-desc">SQLite/PostgreSQL/MySQL via <code>DBI</code>. Identifiants toujours via variables d'environnement (<code>Sys.getenv()</code>), jamais en dur.</p>
+<pre><code>df <- import_sql("SELECT * FROM patients WHERE enrolled = 1",
+                 driver = "postgres", dbname = "clinical_db",
+                 host = Sys.getenv("DB_HOST"), user = Sys.getenv("DB_USER"),
+                 password = Sys.getenv("DB_PASSWORD"))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_rds">
+    <h3>import_rds(path)</h3>
+    <p class="fn-desc">Lecture d'un objet R sérialisé : préserve exactement les types (facteurs, dates), contrairement au CSV.</p>
+<pre><code>df <- import_rds("data/processed/my_data.rds")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_demo">
+    <h3>import_demo(seed = 123)</h3>
+    <p class="fn-desc">Télécharge le jeu public UCI Heart Disease (Cleveland, 303 patients) ; repli automatique sur <a href="#fn-simulate_dataset">simulate_dataset()</a> hors-ligne.</p>
+<pre><code>df <- import_demo()</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-simulate_dataset">
+    <h3>simulate_dataset(n = 300, seed = 123)</h3>
+    <p class="fn-desc">Jeu de données clinique simulé (mêmes colonnes que le jeu de démo), utilisé hors-ligne et dans les tests.</p>
+<pre><code>df <- simulate_dataset(n = 100, seed = 1)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_multi">
+    <h3>import_multi(sources, mode = c("bind_rows", "full_join"), by = NULL, harmonize_names = TRUE)</h3>
+    <p class="fn-desc">Importe et combine plusieurs sources en un seul appel : empilement de lignes (plusieurs centres/vagues) ou jointure sur une clé commune (ex. clinique + génomique du même patient). Le <code>report</code> retourné signale toute colonne absente d'une source ou de type incohérent, à inspecter avant d'utiliser <code>data</code>.</p>
+<pre><code>res <- import_multi(
+  list(list(source = "csv", path = "centre_a.csv", name = "centre_a"),
+      list(source = "csv", path = "centre_b.csv", name = "centre_b")),
+  mode = "bind_rows")
+res$report      # colonnes manquantes / types incohérents
+data_raw <- res$data
+
+res2 <- import_multi(
+  list(list(source = "csv", path = "clinique.csv", name = "clinique"),
+      list(source = "csv", path = "genomique.csv", name = "genomique")),
+  mode = "full_join", by = "patient_id")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-import_data">
+    <h3>import_data(source = "demo", ...)</h3>
+    <p class="fn-desc">Point d'entrée unique, quel que soit le format sous-jacent (<code>csv</code>/<code>excel</code>/<code>sql</code>/<code>rds</code>/<code>demo</code>).</p>
+<pre><code>data_raw <- import_data("demo")
+data_raw <- import_data("csv", path = "data/raw/patients.csv", sep = ";")</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : quality_control.R
+     ============================================================================ -->
+<section id="mod-quality" class="module-section">
+  <h2>Contrôle qualité <code>R/quality_control.R</code></h2>
+  <p class="module-desc">Vérifications structurelles à exécuter AVANT le nettoyage : détecte les problèmes plutôt que de les corriger silencieusement.</p>
+
+  <div class="fn-card" id="fn-quality_control">
+    <h3>quality_control(df, near_zero_var_threshold = 0.95, rare_level_threshold = 0.01, bounds = NULL)</h3>
+    <p class="fn-desc">Détecte doublons, colonnes constantes/quasi-constantes, valeurs manquantes, modalités rares et valeurs hors bornes physiologiques plausibles.</p>
+<pre><code>qc <- quality_control(mtcars, bounds = list(mpg = c(5, 40)))
+qc$doublons
+qc$constantes            # statut : CONSTANTE / QUASI CONSTANTE / OK
+qc$valeurs_impossibles</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : cleaning.R
+     ============================================================================ -->
+<section id="mod-cleaning" class="module-section">
+  <h2>Nettoyage <code>R/cleaning.R</code></h2>
+  <p class="module-desc">Chaîne de transformation : <code>data_raw</code>, puis <code>data_clean</code>, <code>data_trans</code>, <code>data_final</code>.</p>
+
+  <div class="fn-card" id="fn-convert_types">
+    <h3>convert_types(df, factors = NULL, numerics = NULL, dates = NULL, date_format = "%Y-%m-%d")</h3>
+    <p class="fn-desc">Conversion explicite des types : une variable qualitative codée <code>0</code>/<code>1</code> lue comme numérique casse silencieusement tout test/modèle en aval.</p>
+<pre><code>df <- data.frame(sex = c("0", "1"), age = c("34", "51"))
+str(convert_types(df, factors = "sex", numerics = "age"))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-recode_safe">
+    <h3>recode_safe(x, mapping)</h3>
+    <p class="fn-desc">Recodage de facteur par correspondance explicite de noms : plus sûr que <code>levels(x) &lt;- ...</code>, qui peut inverser des groupes sans avertissement.</p>
+<pre><code>recode_safe(c("0", "1", "1"), c("0" = "Female", "1" = "Male"))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-clean_dataset">
+    <h3>clean_dataset(df, factors = NULL, numerics = NULL, dates = NULL, date_format = "%Y-%m-%d", drop_constant = NULL)</h3>
+    <p class="fn-desc">Pipeline standard : normalisation des noms de colonnes (<code>janitor</code>), suppression des doublons, nettoyage des espaces, conversion explicite des types.</p>
+<pre><code>data_clean <- clean_dataset(data_raw, factors = c("sex", "target"), numerics = c("age", "chol"))</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : missing_data.R
+     ============================================================================ -->
+<section id="mod-missing" class="module-section">
+  <h2>Données manquantes <code>R/missing_data.R</code></h2>
+  <p class="module-desc">MCAR : suppression acceptable. MAR : imputation recommandée. MNAR : modélisation dédiée requise. Supprimer des lignes sans justification introduit un biais de sélection.</p>
+
+  <div class="fn-card" id="fn-summarise_missing">
+    <h3>summarise_missing(df)</h3>
+    <p class="fn-desc">Quantification des valeurs manquantes par colonne, triée par pourcentage décroissant.</p>
+<pre><code>summarise_missing(airquality)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-impute_median_mode">
+    <h3>impute_median_mode(df)</h3>
+    <p class="fn-desc">Imputation simple : médiane (numérique) / mode (catégoriel). Pour une analyse inférentielle rigoureuse avec beaucoup de manquants, préférer l'imputation multiple.</p>
+<pre><code>df_impute <- impute_median_mode(airquality)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-handle_missing">
+    <h3>handle_missing(df, strategy = "median_mode", col_threshold = 0.30, seed = 123)</h3>
+    <p class="fn-desc">Applique une stratégie : <code>none</code>, <code>drop_rows</code>, <code>drop_cols</code>, <code>median_mode</code>, ou <code>mice</code> (imputation multiple, repli automatique si le paquet est absent).</p>
+<pre><code>data_clean <- handle_missing(data_clean, strategy = "median_mode")
+data_imputee <- handle_missing(data_clean, strategy = "mice", seed = 123)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : outliers.R
+     ============================================================================ -->
+<section id="mod-outliers" class="module-section">
+  <h2>Valeurs aberrantes <code>R/outliers.R</code></h2>
+  <p class="module-desc">Une valeur extrême n'est pas forcément une erreur. En biologie/médecine, c'est parfois l'observation la plus intéressante. Ne retirer que si physiologiquement impossible ou erreur de saisie documentée.</p>
+
+  <div class="fn-card" id="fn-detect_outliers">
+    <h3>detect_outliers(df, method = "iqr", threshold = 1.5)</h3>
+    <p class="fn-desc">Détection par variable numérique : <code>"iqr"</code> (règle de Tukey), <code>"zscore"</code> (|z|&gt;3), ou <code>"robust"</code> (z-score robuste MAD, |z|&gt;3.5).</p>
+<pre><code>detect_outliers(mtcars, method = "iqr")
+detect_outliers(mtcars, method = "robust")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-winsorize">
+    <h3>winsorize(x, p = 0.01)</h3>
+    <p class="fn-desc">Écrête les valeurs extrêmes aux percentiles donnés au lieu de les supprimer, ce qui préserve la taille de l'échantillon.</p>
+<pre><code>winsorize(c(1, 2, 3, 4, 1000))</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : transformation.R
+     ============================================================================ -->
+<section id="mod-transformation" class="module-section">
+  <h2>Transformation <code>R/transformation.R</code></h2>
+  <p class="module-desc">La normalisation/mise à l'échelle pour le Machine Learning n'est volontairement pas ici. Elle doit être apprise à l'intérieur du pipeline <code>caret</code> (voir <a href="#mod-ml">machine_learning.R</a>) pour éviter toute fuite de données.</p>
+
+  <div class="fn-card" id="fn-discretize_numeric">
+    <h3>discretize_numeric(x, breaks = c(-Inf, 40, 55, 70, Inf), labels = c("&lt;40","40-54","55-69","&gt;=70"), right = FALSE)</h3>
+    <p class="fn-desc">Discrétise une variable numérique en classes étiquetées.</p>
+<pre><code>discretize_numeric(c(25, 45, 60, 80))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-log_transform">
+    <h3>log_transform(x)</h3>
+    <p class="fn-desc"><code>log1p()</code> pour distributions fortement asymétriques à droite (concentrations, comptages) ; refuse (avec avertissement) si des valeurs négatives sont présentes.</p>
+<pre><code>log_transform(c(0, 1, 10, 1000))</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : eda.R
+     ============================================================================ -->
+<section id="mod-eda" class="module-section">
+  <h2>Analyse exploratoire <code>R/eda.R</code></h2>
+  <p class="module-desc">Numérique : histogramme, densité, boxplot, Q-Q. Catégoriel : barres. Num×Num : nuage de points et régression. Num×Cat : violon, boxplot, jitter et p-value. Cat×Cat : barres empilées.</p>
+
+  <div class="fn-card" id="fn-explore_data">
+    <h3>explore_data(df)</h3>
+    <p class="fn-desc">Diagnostic initial : résumé par variable (type, n valides/manquants, n uniques, moyenne/médiane/écart-type) + métadonnées globales du dataset.</p>
+<pre><code>res <- explore_data(mtcars)
+res$resume    # data frame par variable
+res$meta$n_lignes; res$meta$pct_NA_global</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_numeric">
+    <h3>plot_numeric(df, var, bins = 30, palette = default_palette())</h3>
+    <p class="fn-desc">Panel 2×2 (histogramme, densité, boxplot, Q-Q plot) via <code>patchwork</code>, avec repli sur l'histogramme seul si absent.</p>
+<pre><code>plot_numeric(data_clean, "age")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_categorical">
+    <h3>plot_categorical(df, var, show_pct = TRUE, palette = default_palette())</h3>
+    <p class="fn-desc">Diagramme en barres avec effectifs et pourcentages.</p>
+<pre><code>plot_categorical(data_clean, "sex")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_scatter">
+    <h3>plot_scatter(df, x, y, group = NULL, method = "lm", palette = default_palette())</h3>
+    <p class="fn-desc">Nuage de points + droite de régression (+IC), corrélation de Pearson en sous-titre.</p>
+<pre><code>plot_scatter(data_clean, "age", "chol")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_group_compare">
+    <h3>plot_group_compare(df, num_var, group_var, add_test = TRUE, palette = default_palette())</h3>
+    <p class="fn-desc">Violon + boxplot + jitter, annoté du test Mann-Whitney (2 groupes) ou Kruskal-Wallis (3+).</p>
+<pre><code>plot_group_compare(data_clean, "age", "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_cat_cat">
+    <h3>plot_cat_cat(df, var1, var2, position = "fill", palette = default_palette())</h3>
+    <p class="fn-desc">Association entre deux variables catégorielles (barres empilées, proportions ou effectifs).</p>
+<pre><code>plot_cat_cat(data_clean, "sex", "target", position = "fill")</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : statistics.R
+     ============================================================================ -->
+<section id="mod-statistics" class="module-section">
+  <h2>Statistiques <code>R/statistics.R</code></h2>
+  <p class="module-desc">
+    Arbre de décision : pour une variable numérique comparée entre 2 groupes, test de Student si
+    normalité et variances égales, Welch si variances inégales, Mann-Whitney sinon. Pour 3 groupes
+    ou plus : ANOVA si normal, Kruskal-Wallis sinon. Pour deux variables catégorielles : Chi²
+    (effectifs attendus ≥5) ou Fisher exact.
+    L'automatisation ne remplace pas le raisonnement statistique (indépendance des observations, mesures répétées, plan d'étude).
+  </p>
+
+  <div class="fn-card" id="fn-describe_numeric">
+    <h3>describe_numeric(df, vars = NULL, by = NULL, digits = 2)</h3>
+    <p class="fn-desc">"Table 1" classique : n, moyenne, écart-type, médiane, IQR, CV%, SEM, globalement ou par groupe.</p>
+<pre><code>describe_numeric(data_clean, c("age", "chol"), by = "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-describe_categorical">
+    <h3>describe_categorical(df, vars = NULL, by = NULL, digits = 2)</h3>
+    <p class="fn-desc">Effectifs et pourcentages par modalité, globalement ou par groupe.</p>
+<pre><code>describe_categorical(data_clean, "sex", by = "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-check_normality">
+    <h3>check_normality(x, alpha = 0.05)</h3>
+    <p class="fn-desc">Test de Shapiro-Wilk (valide pour 3 ≤ n ≤ 5000).</p>
+<pre><code>check_normality(rnorm(50))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-check_variance_equality">
+    <h3>check_variance_equality(x, g, alpha = 0.05)</h3>
+    <p class="fn-desc">Test de Levene (<code>car</code>) si disponible, sinon Bartlett.</p>
+<pre><code>check_variance_equality(mtcars$mpg, mtcars$am)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-test_numeric_by_group">
+    <h3>test_numeric_by_group(df, num_var, group_var, paired = FALSE, alpha = 0.05, normality_test = TRUE)</h3>
+    <p class="fn-desc">Sélectionne automatiquement Student/Welch/Mann-Whitney/ANOVA/Kruskal-Wallis et calcule la taille d'effet (Cohen's d ou eta carré).</p>
+<pre><code>test_numeric_by_group(data_clean, "age", "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-test_categorical_association">
+    <h3>test_categorical_association(df, var, group_var)</h3>
+    <p class="fn-desc">Chi² ou Fisher exact selon les effectifs attendus ; taille d'effet = V de Cramer.</p>
+<pre><code>test_categorical_association(data_clean, "sex", "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-run_statistical_tests">
+    <h3>run_statistical_tests(df, num_vars, cat_vars, group_var, p_adjust_method = "BH", alpha = 0.05, paired = FALSE, normality_test = TRUE)</h3>
+    <p class="fn-desc">Exécute les deux fonctions ci-dessus sur toutes les variables et applique une correction multiple-tests (BH par défaut).</p>
+<pre><code>run_statistical_tests(data_clean, NUM_VARS, CAT_VARS, "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-cor_pvalues">
+    <h3>cor_pvalues(df, method = "spearman")</h3>
+    <p class="fn-desc">Matrice des p-values de corrélation par paire, utilisée par <a href="#fn-plot_correlation_heatmap">plot_correlation_heatmap()</a>.</p>
+<pre><code>cor_pvalues(mtcars[, c("mpg", "hp", "wt")])</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : visualization.R
+     ============================================================================ -->
+<section id="mod-visualization" class="module-section">
+  <h2>Visualisation <code>R/visualization.R</code></h2>
+  <p class="module-desc">Visualisations transversales, dont 4 inspirées de <a href="https://r-graph-gallery.com/" target="_blank" rel="noopener">r-graph-gallery.com</a> adaptées aux domaines médical/biologique/génomique.</p>
+
+  <div class="fn-card" id="fn-plot_correlation_heatmap">
+    <h3>plot_correlation_heatmap(df, method = "spearman", alpha = 0.05, palette = default_palette())</h3>
+    <p class="fn-desc">Matrice de corrélation en heatmap, étoiles de significativité intégrées.</p>
+<pre><code>plot_correlation_heatmap(data_clean[, NUM_VARS])</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-flag_multicollinearity">
+    <h3>flag_multicollinearity(df, method = "spearman", threshold = 0.8)</h3>
+    <p class="fn-desc">Identifie les paires de variables fortement corrélées (alerte de multicolinéarité).</p>
+<pre><code>flag_multicollinearity(data_clean[, NUM_VARS], threshold = 0.8)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_ridgeline">
+    <h3>plot_ridgeline(df, num_var, group_var, palette = default_palette())</h3>
+    <p class="fn-desc">Courbes de densité empilées, idéales pour comparer un biomarqueur sur 6+ groupes/temps (ex. visites successives). Repli en densités superposées si <code>ggridges</code> est absent.</p>
+<pre><code>plot_ridgeline(data_clean, "chol", "target")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_lollipop">
+    <h3>plot_lollipop(df, cat_var, value_var, top_n = 20, horizontal = TRUE, palette = default_palette())</h3>
+    <p class="fn-desc">Alternative épurée au bar chart pour des valeurs classées (top gènes par fold-change, biomarqueurs par taille d'effet).</p>
+<pre><code>plot_lollipop(res_de, "gene", "logFC", top_n = 20)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_dumbbell">
+    <h3>plot_dumbbell(df, cat_var, value_var1, value_var2, label1 = value_var1, label2 = value_var2, palette = default_palette())</h3>
+    <p class="fn-desc">Comparaison appariée avant/après (ou deux conditions) par catégorie, sans la lourdeur d'un bar chart groupé.</p>
+<pre><code>plot_dumbbell(suivi_patients, "patient_id", "avant", "apres")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_bar_error">
+    <h3>plot_bar_error(df, num_var, group_var, palette = default_palette())</h3>
+    <p class="fn-desc">Barres de moyennes de groupe avec barres d'erreur (SEM), représentation classique en biologie expérimentale.</p>
+<pre><code>plot_bar_error(donnees_bio, "biomarqueur", "groupe")</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : multivariate.R
+     ============================================================================ -->
+<section id="mod-multivariate" class="module-section">
+  <h2>Analyse multivariée <code>R/multivariate.R</code></h2>
+  <p class="module-desc">
+    <strong>INFÉRENCE</strong>, pas prédiction : modèle ajusté sur toutes les
+    données, pour quantifier des associations (OR/beta + IC), à ne pas
+    confondre avec <a href="#mod-ml">machine_learning.R</a> (prédiction, split
+    train/test).
+  </p>
+
+  <div class="fn-card" id="fn-fit_logistic_model">
+    <h3>fit_logistic_model(df, target_var, predictors, select_aic = TRUE)</h3>
+    <p class="fn-desc">Régression logistique multiple, avec sélection AIC pas-à-pas optionnelle (biaise p-values/IC, à garder exploratoire ; préférer un modèle spécifié a priori en recherche clinique).</p>
+<pre><code>fit <- fit_logistic_model(data_clean, "target", predictors, select_aic = TRUE)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-odds_ratio_table">
+    <h3>odds_ratio_table(model, alpha = 0.05)</h3>
+    <p class="fn-desc">Table d'odds ratios + IC 95% + interprétation (Risk factor / Protective factor / Not significant).</p>
+<pre><code>odds_ratio_table(fit$model_selected)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_forest_or">
+    <h3>plot_forest_or(or_table, palette = default_palette())</h3>
+    <p class="fn-desc">Forest plot des odds ratios (échelle log10, IC 95%).</p>
+<pre><code>plot_forest_or(or_table)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-fit_linear_model">
+    <h3>fit_linear_model(df, target_var, predictors)</h3>
+    <p class="fn-desc">Régression linéaire multiple avec table de coefficients (IC 95% via <code>broom</code> si disponible).</p>
+<pre><code>fit_linear_model(data_clean, "chol", c("age", "sex", "trestbps"))</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : dimensionality_reduction.R
+     ============================================================================ -->
+<section id="mod-dimred" class="module-section">
+  <h2>Réduction de dimension <code>R/dimensionality_reduction.R</code></h2>
+  <p class="module-desc">Les variables numériques DOIVENT être centrées-réduites (<code>scale = TRUE</code>) si elles ne sont pas sur la même unité, sinon la variable de plus grande variance domine artificiellement les axes.</p>
+
+  <div class="fn-card" id="fn-run_pca">
+    <h3>run_pca(df, center = TRUE, scale = TRUE)</h3>
+    <p class="fn-desc">ACP sur variables numériques (suppression listwise des lignes incomplètes).</p>
+<pre><code>pca <- run_pca(data_clean[, NUM_VARS])
+pca$variance_table</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_pca_scree">
+    <h3>plot_pca_scree(variance_table, n_predictors, palette = default_palette(), top_n = 10)</h3>
+    <p class="fn-desc">Scree plot avec seuil de Kaiser (valeur propre &gt; 1).</p>
+<pre><code>plot_pca_scree(pca$variance_table, n_predictors = length(NUM_VARS))</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_pca_individuals">
+    <h3>plot_pca_individuals(pca_result, group = NULL, palette = default_palette())</h3>
+    <p class="fn-desc">Projection des individus sur PC1/PC2, ellipses de confiance à 95% par groupe.</p>
+<pre><code>plot_pca_individuals(pca, group = data_clean$target)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_pca_variables">
+    <h3>plot_pca_variables(pca_result, palette = default_palette())</h3>
+    <p class="fn-desc">Cercle des corrélations (contribution des variables aux 2 premiers axes).</p>
+<pre><code>plot_pca_variables(pca)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-run_kmeans">
+    <h3>run_kmeans(mat, k = 3, seed = 123, nstart = 25)</h3>
+    <p class="fn-desc">Classification k-means (mise à l'échelle interne automatique).</p>
+<pre><code>run_kmeans(data_clean[, NUM_VARS], k = 3)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_kmeans_elbow">
+    <h3>plot_kmeans_elbow(mat, k_max = 8, seed = 123, palette = default_palette())</h3>
+    <p class="fn-desc">Méthode du coude pour choisir le nombre de clusters.</p>
+<pre><code>plot_kmeans_elbow(data_clean[, NUM_VARS], k_max = 8)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : machine_learning.R
+     ============================================================================ -->
+<section id="mod-ml" class="module-section">
+  <h2>Machine learning <code>R/machine_learning.R</code></h2>
+  <p class="module-desc">
+    Règles non négociables : (1) le jeu de test n'est utilisé qu'une seule fois,
+    à la toute fin ; (2) le prétraitement est appris sur train uniquement ; (3) le
+    split est stratifié sur l'outcome ; (4) la sélection de variables se fait à
+    l'intérieur de la validation croisée, jamais avant.
+  </p>
+
+  <div class="fn-card" id="fn-ml_method_map">
+    <h3>ml_method_map()</h3>
+    <p class="fn-desc">Table de correspondance entre un nom convivial et l'algorithme <code>caret</code> associé (<code>logistic</code> = <code>glm</code>, <code>random_forest</code> = <code>rf</code>, <code>svm</code> = <code>svmRadial</code>, <code>knn</code> = <code>knn</code>, <code>xgboost</code> = <code>xgbTree</code>).</p>
+<pre><code>ml_method_map()$random_forest   # method="rf", pkg="randomForest"</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-train_ml_model">
+    <h3>train_ml_model(df, target_var, problem_type = "classification", method = "logistic", train_ratio = 0.80, cv_folds = 5, cv_repeats = 1, class_threshold = 0.5, positive_class = NULL, seed = 123)</h3>
+    <p class="fn-desc">
+      Entraînement avec split stratifié + validation croisée.
+      <strong>Toujours fixer <code>positive_class</code> explicitement</strong> :
+      laissé à <code>NULL</code>, il retombe sur le 2<sup>e</sup> niveau du facteur
+      dans son ordre existant (souvent alphabétique), ce qui peut silencieusement
+      inverser sensibilité/spécificité/ROC pour un outcome comme
+      <code>"Alive"</code>/<code>"Dead"</code>. Un <code>message()</code> signale
+      systématiquement quand ce défaut est utilisé.
+    </p>
+<pre><code>ml <- train_ml_model(data_clean, "target", problem_type = "classification",
+                     method = "logistic", positive_class = "Yes", seed = 123)
+ml$model; ml$predictions; ml$positive_class</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_variable_importance">
+    <h3>plot_variable_importance(model, top_n = 20, palette = default_palette())</h3>
+    <p class="fn-desc">Table + graphique d'importance des variables d'un modèle <code>caret::train</code>.</p>
+<pre><code>plot_variable_importance(ml$model)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : model_evaluation.R
+     ============================================================================ -->
+<section id="mod-modeleval" class="module-section">
+  <h2>Évaluation des modèles <code>R/model_evaluation.R</code></h2>
+  <p class="module-desc">Accuracy trompeuse sur classes déséquilibrées · AUC : probabilité qu'un positif tiré au hasard score plus haut qu'un négatif (0.5=hasard, &gt;0.8=bon, &gt;0.9=excellent).</p>
+
+  <div class="fn-card" id="fn-evaluate_classification">
+    <h3>evaluate_classification(predictions, positive_class)</h3>
+    <p class="fn-desc">
+      Matrice de confusion et métriques (Accuracy, Sensitivity, Specificity, F1,
+      AUC...) avec objet ROC. La direction ROC/AUC est dérivée explicitement de
+      <code>positive_class</code> (et non de l'ordre alphabétique du facteur) :
+      un bug corrigé qui, sinon, inverse silencieusement l'AUC exactement dans
+      les mêmes conditions que pour <a href="#fn-train_ml_model">train_ml_model()</a>.
+    </p>
+<pre><code>ev <- evaluate_classification(ml$predictions, ml$positive_class)
+ev$metrics</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-evaluate_regression">
+    <h3>evaluate_regression(predictions)</h3>
+    <p class="fn-desc">RMSE, MAE, R², MAPE.</p>
+<pre><code>evaluate_regression(ml$predictions)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_roc_curve">
+    <h3>plot_roc_curve(roc_obj, palette = default_palette())</h3>
+    <p class="fn-desc">Courbe ROC avec AUC annotée.</p>
+<pre><code>plot_roc_curve(ev$roc)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_confusion_matrix">
+    <h3>plot_confusion_matrix(cm, palette = default_palette())</h3>
+    <p class="fn-desc">Heatmap de la matrice de confusion.</p>
+<pre><code>plot_confusion_matrix(ev$confusion_matrix)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_regression_performance">
+    <h3>plot_regression_performance(predictions, palette = default_palette())</h3>
+    <p class="fn-desc">Observé-vs-prédit + résidus-vs-prédit.</p>
+<pre><code>plot_regression_performance(ml$predictions)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : survival_analysis.R
+     ============================================================================ -->
+<section id="mod-survival" class="module-section">
+  <h2>Analyse de survie <code>R/survival_analysis.R</code></h2>
+  <p class="module-desc">HR&gt;1 = risque accru · HR&lt;1 = effet protecteur. L'hypothèse des risques proportionnels doit toujours être vérifiée (<code>cox.zph()</code>).</p>
+
+  <div class="fn-card" id="fn-fit_kaplan_meier">
+    <h3>fit_kaplan_meier(df, time_var, event_var, group_var)</h3>
+    <p class="fn-desc">Courbes de Kaplan-Meier + test du log-rank.</p>
+<pre><code>km <- fit_kaplan_meier(df, "temps_suivi", "evenement", "groupe")
+km$p_logrank</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_kaplan_meier">
+    <h3>plot_kaplan_meier(km_fit, df, group_var, palette = default_palette())</h3>
+    <p class="fn-desc">Tracé des courbes de survie (<code>survminer</code> si disponible, sinon <code>plot()</code> de base).</p>
+<pre><code>plot_kaplan_meier(km$fit, df, "groupe")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-fit_cox_model">
+    <h3>fit_cox_model(df, time_var, event_var, covariates)</h3>
+    <p class="fn-desc">Modèle de Cox à risques proportionnels, table de hazard ratios.</p>
+<pre><code>cox <- fit_cox_model(df, "temps_suivi", "evenement", covariates = c("age", "sexe"))
+cox$hazard_ratios</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-check_proportional_hazards">
+    <h3>check_proportional_hazards(cox_model)</h3>
+    <p class="fn-desc">Test <code>cox.zph()</code> : p &gt; 0.05 signifie hypothèse non rejetée.</p>
+<pre><code>check_proportional_hazards(cox$model)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : genomic_analysis.R
+     ============================================================================ -->
+<section id="mod-genomic" class="module-section">
+  <h2>Génomique <code>R/genomic_analysis.R</code></h2>
+  <p class="module-desc">
+    Haute dimension (p&gt;&gt;n) : la régularisation est nécessaire. Tests multiples massifs :
+    la correction FDR est obligatoire. La normalisation est requise avant toute comparaison ;
+    vérifier les effets de lot par ACP. Convention gènes-en-lignes /
+    échantillons-en-colonnes (inverse des statistiques classiques).
+  </p>
+
+  <div class="fn-card" id="fn-filter_low_expression">
+    <h3>filter_low_expression(expr_matrix, mean_quantile = 0.10)</h3>
+    <p class="fn-desc">Retire les gènes faiblement exprimés/invariants (10% du bas par défaut).</p>
+<pre><code>expr_filt <- filter_low_expression(expr_matrix, mean_quantile = 0.10)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-normalize_expression">
+    <h3>normalize_expression(expr_matrix)</h3>
+    <p class="fn-desc"><code>log2(x+1)</code> uniquement si l'échelle semble encore brute (max &gt; 100) ; laisse inchangées des données déjà loguées.</p>
+<pre><code>expr_norm <- normalize_expression(expr_filt)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-run_pca_omics">
+    <h3>run_pca_omics(expr_matrix, sample_meta, palette = default_palette())</h3>
+    <p class="fn-desc">ACP de contrôle qualité des échantillons : vérifier que la séparation suit la condition, pas le lot.</p>
+<pre><code>pca_qc <- run_pca_omics(expr_norm, sample_meta)
+pca_qc$plot</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-differential_expression">
+    <h3>differential_expression(expr_matrix, condition, fdr_threshold = 0.05, lfc_threshold = 1)</h3>
+    <p class="fn-desc"><code>limma</code> (test t modéré bayésien empirique) si disponible, sinon repli sur un t-test par gène + correction BH.</p>
+<pre><code>res_de <- differential_expression(expr_norm, sample_meta$condition)
+sum(res_de$significatif)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_volcano">
+    <h3>plot_volcano(res_de, fdr_threshold = 0.05, lfc_threshold = 1, palette = default_palette())</h3>
+    <p class="fn-desc">Volcano plot (log2FC vs -log10(p)), gènes significatifs colorés.</p>
+<pre><code>plot_volcano(res_de)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_manhattan">
+    <h3>plot_manhattan(res_de, group_var = NULL, fdr_threshold = 0.05, palette = default_palette())</h3>
+    <p class="fn-desc">Vue compacte façon génomique du nombre de features significatives sur un grand panel, en complément de <a href="#fn-plot_volcano">plot_volcano()</a>. Suppose que <code>res_de</code> est déjà dans l'ordre d'affichage voulu (ex. par chromosome/position).</p>
+<pre><code>plot_manhattan(res_de)
+plot_manhattan(res_de, group_var = "regulation")</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-plot_heatmap_de">
+    <h3>plot_heatmap_de(expr_matrix, res_de, n_genes = 40, palette = default_palette())</h3>
+    <p class="fn-desc">Heatmap des gènes les plus différentiellement exprimés (z-scores par gène).</p>
+<pre><code>plot_heatmap_de(expr_norm, res_de, n_genes = 40)</code></pre>
+  </div>
+</section>
+
+<!-- ============================================================================
+     MODULE : export.R
+     ============================================================================ -->
+<section id="mod-export" class="module-section">
+  <h2>Export <code>R/export.R</code></h2>
+  <p class="module-desc">Sauvegarde des résultats (figures, tables, rapport de synthèse).</p>
+
+  <div class="fn-card" id="fn-save_plot">
+    <h3>save_plot(plot, name, dirs, width = 9, height = 6, dpi = 300, format = "png", save = TRUE)</h3>
+    <p class="fn-desc">Sauvegarde d'un graphique <code>ggplot2</code> ; no-op sûr si <code>save = FALSE</code>.</p>
+<pre><code>save_plot(p_roc, "07_roc_curve", dirs, width = 7, height = 7)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-save_table">
+    <h3>save_table(x, name, dirs, save = TRUE)</h3>
+    <p class="fn-desc">Sauvegarde d'un data frame en CSV (UTF-8).</p>
+<pre><code>save_table(or_table, "06_odds_ratios", dirs)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-export_figure_publication">
+    <h3>export_figure_publication(plot, name, dirs, width_mm = 170, height_mm = 120)</h3>
+    <p class="fn-desc">Export en 3 formats de publication (PNG/PDF/TIFF, 600 dpi).</p>
+<pre><code>export_figure_publication(p_forest, "figure_2", dirs)</code></pre>
+  </div>
+
+  <div class="fn-card" id="fn-generate_report">
+    <h3>generate_report(file, project_name = "Project", project_author = NULL, data_type = NULL, data_source = NULL, seed = NULL, data_raw = NULL, data_final = NULL, tests_results = NULL, metrics = NULL)</h3>
+    <p class="fn-desc">Rapport texte de synthèse (métadonnées, tests, performance, limites méthodologiques, <code>sessionInfo()</code>).</p>
+<pre><code>generate_report("results/reports/summary.txt", project_name = "Mon analyse",
+                data_raw = data_raw, data_final = data_clean, tests_results = tests_results)</code></pre>
+  </div>
+</section>
+
+<footer class="page-footer">
+  <div class="footer-main">
+    Généré pour <code>r-data-template</code>. Voir <a href="https://github.com/DEDJIABDOUL/r-data-template/blob/main/README.md" target="_blank" rel="noopener noreferrer">docs/README.md</a> pour la documentation méthodologique complète et <a href="../CHANGELOG.md">CHANGELOG.md</a> pour l'historique des correctifs.
+  </div>
+  <div class="footer-author">
+    <a class="social-link" href="https://www.linkedin.com/in/abdoul-batinou-dedji-37a384329" target="_blank" rel="noopener noreferrer">
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" focusable="false">
+        <rect x="1.5" y="1.5" width="21" height="21" rx="4" fill="none" stroke="currentColor" stroke-width="1.6"/>
+        <circle cx="7" cy="6.5" r="1.3" fill="currentColor"/>
+        <line x1="7" y1="10" x2="7" y2="17" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+        <path d="M11 17v-7M11 10.2c1.8-1.6 6-1.7 6 1.8V17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+      </svg>
+      <span>Abdoul Batinou Dedji sur LinkedIn</span>
+    </a>
+  </div>
+</footer>
+
+</main>
+</div>
+</body>
+</html>

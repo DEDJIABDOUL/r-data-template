@@ -149,6 +149,153 @@ simulate_dataset <- function(n = 300, seed = 123) {
   )
 }
 
+#' Compare column names/types across several data frames
+#'
+#' Internal helper for [import_multi()]. Surfaces exactly the two things
+#' that silently corrupt a "just `rbind()`/`merge()` them" combine: a column
+#' present in some sources but not others, and a column present everywhere
+#' but with a different type (e.g. `id` read as character in one file and
+#' numeric in another).
+#'
+#' @param dfs A named list of data frames.
+#'
+#' @return A data frame: `colonne`, `n_sources`, `sources_manquantes`,
+#'   `types`, `type_coherent`; problem rows (missing somewhere, or
+#'   inconsistent type) sorted first.
+#' @keywords internal
+.compare_schemas <- function(dfs) {
+  all_cols <- unique(unlist(lapply(dfs, names)))
+  res <- do.call(rbind, lapply(all_cols, function(col) {
+    present_in <- names(dfs)[vapply(dfs, function(d) col %in% names(d), logical(1))]
+    types <- vapply(dfs[present_in], function(d) class(d[[col]])[1], character(1))
+    data.frame(
+      colonne            = col,
+      n_sources          = length(present_in),
+      sources_manquantes = paste(setdiff(names(dfs), present_in), collapse = ", "),
+      types              = paste(unique(types), collapse = ", "),
+      type_coherent      = length(unique(types)) <= 1,
+      row.names = NULL
+    )
+  }))
+  res[order(res$type_coherent, res$n_sources), ]
+}
+
+#' Stack several data frames, aligning columns and flagging their origin
+#'
+#' Like `dplyr::bind_rows()` (used when available): missing columns are
+#' filled with `NA` rather than causing an error, unlike base `rbind()`.
+#'
+#' @param dfs A named list of data frames.
+#'
+#' @return A single combined data frame with an added `.source` column.
+#' @keywords internal
+.bind_rows_safe <- function(dfs) {
+  if (has_pkg("dplyr")) {
+    return(as.data.frame(dplyr::bind_rows(dfs, .id = ".source")))
+  }
+  all_cols <- unique(unlist(lapply(dfs, names)))
+  combined <- do.call(rbind, lapply(names(dfs), function(nm) {
+    d <- dfs[[nm]]
+    for (col in setdiff(all_cols, names(d))) d[[col]] <- NA
+    d <- d[all_cols]
+    d$.source <- nm
+    d
+  }))
+  as.data.frame(combined)
+}
+
+#' Full outer join of several data frames on a common key
+#'
+#' @param dfs A named list of data frames.
+#' @param by Character vector of common key column name(s).
+#'
+#' @return A single combined data frame (rows kept even when only present in
+#'   some sources; unmatched cells become `NA`).
+#' @keywords internal
+.full_join_all <- function(dfs, by) {
+  missing_by <- vapply(dfs, function(d) !all(by %in% names(d)), logical(1))
+  if (any(missing_by)) {
+    stop("`by` column(s) missing from source(s): ",
+        paste(names(dfs)[missing_by], collapse = ", "))
+  }
+  as.data.frame(Reduce(function(x, y) merge(x, y, by = by, all = TRUE), dfs))
+}
+
+#' Import and combine several data sources into one data frame
+#'
+#' Two combination modes, matching the two situations that actually come up:
+#' the same schema repeated across files (several centres, several
+#' collection waves -> stack rows) or complementary variables for the same
+#' subjects spread across files (e.g. clinical data in one file, genomic
+#' data in another, joined on patient ID).
+#'
+#' Unlike a bare `rbind()`/`merge()`, this never silently drops or misaligns
+#' a column: [`.compare_schemas()`] reports every column that is missing
+#' from at least one source, or whose type is inconsistent across sources,
+#' *before* you rely on the combined result.
+#'
+#' @param sources A list of argument-lists, each forwarded as-is to
+#'   [import_data()] (e.g. `list(source = "csv", path = "site_a.csv")`).
+#'   Give each one an optional `name` element to label it in the report and
+#'   in the `.source` column (`mode = "bind_rows"`); otherwise sources are
+#'   named `source_1`, `source_2`, ...
+#' @param mode `"bind_rows"` (stack rows of the same schema - e.g. multiple
+#'   centres/waves) or `"full_join"` (join on `by` - e.g. clinical + genomic
+#'   data for the same subjects).
+#' @param by Character vector of common key column name(s). Required, and
+#'   used only, when `mode = "full_join"`.
+#' @param harmonize_names Apply `janitor::clean_names()` (if installed) to
+#'   every source before combining, so `"Patient ID"` / `"patient_id"` /
+#'   `"PatientID"` are recognised as the same column. Default `TRUE`.
+#'
+#' @return A list with `data` (the combined data frame) and `report` (the
+#'   [`.compare_schemas()`] table) — always inspect `report` before treating
+#'   `data` as analysis-ready.
+#'
+#' @section Limitation:
+#' For `mode = "full_join"` with three or more sources sharing a non-`by`
+#' column name, the pairwise `.x`/`.y` suffixes applied by successive
+#' `merge()` calls can become ambiguous. Rename conflicting columns (or set
+#' `harmonize_names = FALSE` and rename manually) before calling this
+#' function in that case.
+#'
+#' @export
+#'
+#' @examples
+#' \dontrun{
+#' res <- import_multi(
+#'   list(list(source = "csv", path = "data/raw/centre_a.csv", name = "centre_a"),
+#'        list(source = "csv", path = "data/raw/centre_b.csv", name = "centre_b")),
+#'   mode = "bind_rows")
+#' res$report                 # inspect column alignment issues first
+#' data_raw <- res$data
+#' }
+import_multi <- function(sources, mode = c("bind_rows", "full_join"), by = NULL,
+                         harmonize_names = TRUE) {
+  mode <- match.arg(mode)
+  if (mode == "full_join" && is.null(by)) {
+    stop("`by` is required when mode = 'full_join' (the common ID column name).")
+  }
+  if (length(sources) < 2) stop("Provide at least two sources to combine.")
+
+  src_names <- vapply(seq_along(sources), function(i) {
+    sources[[i]]$name %||% paste0("source_", i)
+  }, character(1))
+
+  dfs <- lapply(sources, function(s) {
+    s$name <- NULL
+    df <- do.call(import_data, s)
+    if (isTRUE(harmonize_names) && has_pkg("janitor")) df <- janitor::clean_names(df)
+    df
+  })
+  names(dfs) <- src_names
+
+  report <- .compare_schemas(dfs)
+  combined <- if (mode == "bind_rows") .bind_rows_safe(dfs) else .full_join_all(dfs, by)
+
+  list(data = combined, report = report)
+}
+
 #' Dispatch data import by source type
 #'
 #' Single entry point used by the template, regardless of the underlying
