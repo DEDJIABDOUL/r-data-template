@@ -27,7 +27,8 @@ default_config <- function() {
   list(
     PROJECT_NAME    = "Mon_Projet",
     PROJECT_AUTHOR  = "Prenom NOM",
-    DATA_TYPE       = "generic",      # medical | clinical | biological | genomic | omics | experimental | generic
+    # medical | clinical | biological | genomic | omics | experimental | generic
+    DATA_TYPE       = "generic",
     DATA_SOURCE     = "demo",         # csv | excel | sql | rds | demo
     DATA_FILE       = "data/raw/dataset.csv",
     EXCEL_SHEET     = 1,

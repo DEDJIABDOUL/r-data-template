@@ -31,12 +31,15 @@ explore_data <- function(df) {
     n_uniques     = vapply(df, function(x) length(unique(stats::na.omit(x))), integer(1)),
     row.names     = NULL
   )
-  resume$moyenne <- vapply(df, function(x)
-    if (is.numeric(x)) round(mean(x, na.rm = TRUE), 3) else NA_real_, numeric(1))
-  resume$mediane <- vapply(df, function(x)
-    if (is.numeric(x)) round(stats::median(x, na.rm = TRUE), 3) else NA_real_, numeric(1))
-  resume$ecart_type <- vapply(df, function(x)
-    if (is.numeric(x)) round(stats::sd(x, na.rm = TRUE), 3) else NA_real_, numeric(1))
+  resume$moyenne <- vapply(df, function(x) {
+    if (is.numeric(x)) round(mean(x, na.rm = TRUE), 3) else NA_real_
+  }, numeric(1))
+  resume$mediane <- vapply(df, function(x) {
+    if (is.numeric(x)) round(stats::median(x, na.rm = TRUE), 3) else NA_real_
+  }, numeric(1))
+  resume$ecart_type <- vapply(df, function(x) {
+    if (is.numeric(x)) round(stats::sd(x, na.rm = TRUE), 3) else NA_real_
+  }, numeric(1))
 
   meta <- list(
     n_lignes        = nrow(df),
@@ -94,7 +97,9 @@ plot_numeric <- function(df, var, bins = 30, palette = default_palette()) {
       patchwork::plot_annotation(
         title = paste("Univariate analysis:", var),
         theme = ggplot2::theme(plot.title = ggplot2::element_text(face = "bold", size = 15)))
-  } else p_hist
+  } else {
+    p_hist
+  }
 }
 
 #' Plot the distribution of a categorical variable
@@ -212,7 +217,8 @@ plot_cat_cat <- function(df, var1, var2, position = "fill", palette = default_pa
                   ggplot2::aes(x = .data[[var1]], fill = .data[[var2]])) +
     ggplot2::geom_bar(position = position, alpha = .9) +
     ggplot2::scale_fill_manual(values = palette) +
-    ggplot2::scale_y_continuous(labels = if (position == "fill") scales::percent else scales::waiver()) +
+    ggplot2::scale_y_continuous(
+      labels = if (position == "fill") scales::percent else scales::waiver()) +
     ggplot2::labs(title = paste(var2, "by", var1), x = var1,
                   y = if (position == "fill") "Proportion" else "Count", fill = var2)
 }

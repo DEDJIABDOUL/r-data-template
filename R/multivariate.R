@@ -36,7 +36,9 @@ fit_logistic_model <- function(df, target_var, predictors, select_aic = TRUE) {
 
   model_selected <- if (isTRUE(select_aic)) {
     tryCatch(stats::step(model, direction = "both", trace = 0), error = function(e) model)
-  } else model
+  } else {
+    model
+  }
 
   list(model = model, model_selected = model_selected, formula = formule)
 }

@@ -84,7 +84,9 @@ quality_control <- function(df, near_zero_var_threshold = 0.95,
       data.frame(variable = v, borne_min = bounds[[v]][1], borne_max = bounds[[v]][2],
                  n_hors_bornes = hors, row.names = NULL)
     }))
-  } else NULL
+  } else {
+    NULL
+  }
   if (is.null(impossibles)) impossibles <- data.frame()
 
   list(doublons = doublons, constantes = constantes, manquants = manquants,

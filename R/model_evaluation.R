@@ -72,12 +72,14 @@ evaluate_classification <- function(predictions, positive_class) {
 #' @return A data frame with `RMSE`, `MAE`, `R2`, `MAPE (%)`.
 #' @export
 evaluate_regression <- function(predictions) {
-  obs <- as.numeric(predictions$observe); pred <- as.numeric(predictions$predit)
+  obs <- as.numeric(predictions$observe)
+  pred <- as.numeric(predictions$predit)
   rmse <- sqrt(mean((obs - pred)^2))
   mae  <- mean(abs(obs - pred))
   r2   <- 1 - sum((obs - pred)^2) / sum((obs - mean(obs))^2)
   mape <- mean(abs((obs - pred) / obs), na.rm = TRUE) * 100
-  data.frame(metrique = c("RMSE", "MAE", "R2", "MAPE (%)"), valeur = round(c(rmse, mae, r2, mape), 4))
+  data.frame(metrique = c("RMSE", "MAE", "R2", "MAPE (%)"),
+             valeur = round(c(rmse, mae, r2, mape), 4))
 }
 
 #' ROC curve plot
@@ -136,13 +138,15 @@ plot_regression_performance <- function(predictions, palette = default_palette()
   p_obs <- ggplot2::ggplot(predictions, ggplot2::aes(x = predit, y = observe)) +
     ggplot2::geom_point(alpha = .65, colour = palette[1]) +
     ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = palette[2]) +
-    ggplot2::labs(title = "Observed vs predicted", subtitle = "The diagonal is a perfect prediction")
+    ggplot2::labs(title = "Observed vs predicted",
+                  subtitle = "The diagonal is a perfect prediction")
 
   p_res <- ggplot2::ggplot(predictions, ggplot2::aes(x = predit, y = residu)) +
     ggplot2::geom_point(alpha = .65, colour = palette[1]) +
     ggplot2::geom_hline(yintercept = 0, linetype = "dashed", colour = palette[2]) +
     ggplot2::geom_smooth(method = "loess", formula = y ~ x, se = FALSE, colour = palette[3]) +
-    ggplot2::labs(title = "Residuals vs predicted", subtitle = "Visible structure indicates model misspecification")
+    ggplot2::labs(title = "Residuals vs predicted",
+                  subtitle = "Visible structure indicates model misspecification")
 
   list(observed_vs_predicted = p_obs, residuals = p_res)
 }

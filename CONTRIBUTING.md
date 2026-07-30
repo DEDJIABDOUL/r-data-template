@@ -37,10 +37,13 @@ documentation fixes, new examples, and new functions in `R/`.
 6. **Update the docs.** If you changed behaviour described in `docs/*.md` or
    the README, update it in the same PR — this repository treats
    documentation drift as a bug.
-7. **Lint (optional but appreciated).**
+7. **Lint.** The CI `lint` workflow runs this on every push/PR and fails the
+   build on any warning, so run it locally before opening a PR.
    ```r
    lintr::lint_dir("R")
    ```
+   Project-specific rules and disabled linters (with rationale) are in
+   [`.lintr`](.lintr).
 8. **Commit and push.**
    ```bash
    git add <files>

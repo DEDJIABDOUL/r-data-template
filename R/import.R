@@ -72,16 +72,22 @@ import_sql <- function(query, driver = "sqlite", dbname = "data/raw/base.sqlite"
   if (!has_pkg("DBI")) stop("Package 'DBI' is required for SQL import.")
   con <- switch(
     driver,
-    "sqlite"   = { if (!has_pkg("RSQLite")) stop("Install RSQLite.")
-                   DBI::dbConnect(RSQLite::SQLite(), dbname = dbname) },
-    "postgres" = { if (!has_pkg("RPostgres")) stop("Install RPostgres.")
-                   DBI::dbConnect(RPostgres::Postgres(), dbname = dbname,
-                                  host = host, port = port,
-                                  user = user, password = password) },
-    "mysql"    = { if (!has_pkg("RMariaDB")) stop("Install RMariaDB.")
-                   DBI::dbConnect(RMariaDB::MariaDB(), dbname = dbname,
-                                  host = host, port = port,
-                                  user = user, password = password) },
+    "sqlite"   = {
+      if (!has_pkg("RSQLite")) stop("Install RSQLite.")
+      DBI::dbConnect(RSQLite::SQLite(), dbname = dbname)
+    },
+    "postgres" = {
+      if (!has_pkg("RPostgres")) stop("Install RPostgres.")
+      DBI::dbConnect(RPostgres::Postgres(), dbname = dbname,
+                     host = host, port = port,
+                     user = user, password = password)
+    },
+    "mysql"    = {
+      if (!has_pkg("RMariaDB")) stop("Install RMariaDB.")
+      DBI::dbConnect(RMariaDB::MariaDB(), dbname = dbname,
+                     host = host, port = port,
+                     user = user, password = password)
+    },
     stop("Unknown driver: ", driver)
   )
   on.exit(DBI::dbDisconnect(con), add = TRUE)
@@ -216,7 +222,7 @@ simulate_dataset <- function(n = 300, seed = 123) {
   missing_by <- vapply(dfs, function(d) !all(by %in% names(d)), logical(1))
   if (any(missing_by)) {
     stop("`by` column(s) missing from source(s): ",
-        paste(names(dfs)[missing_by], collapse = ", "))
+         paste(names(dfs)[missing_by], collapse = ", "))
   }
   as.data.frame(Reduce(function(x, y) merge(x, y, by = by, all = TRUE), dfs))
 }

@@ -99,7 +99,11 @@ generate_report <- function(file, project_name = "Project", project_author = NUL
                             data_raw = NULL, data_final = NULL,
                             tests_results = NULL, metrics = NULL) {
   con <- file(file, open = "wt", encoding = "UTF-8")
-  sink(con); on.exit({ sink(); close(con) }, add = TRUE)
+  sink(con)
+  on.exit({
+    sink()
+    close(con)
+  }, add = TRUE)
 
   cat(strrep("=", 78), "\n")
   cat("SUMMARY REPORT -", project_name, "\n")

@@ -90,11 +90,13 @@ describe_categorical <- function(df, vars = NULL, by = NULL, digits = 2) {
     if (!is.null(by) && check_var(df, by) && v != by) {
       tb  <- table(df[[v]], df[[by]])
       pct <- round(prop.table(tb, margin = 2) * 100, digits)
-      out <- as.data.frame(tb); names(out) <- c("modalite", "groupe", "effectif")
+      out <- as.data.frame(tb)
+      names(out) <- c("modalite", "groupe", "effectif")
       out$pourcentage <- as.data.frame(pct)$Freq
     } else {
       tb  <- table(df[[v]])
-      out <- as.data.frame(tb); names(out) <- c("modalite", "effectif")
+      out <- as.data.frame(tb)
+      names(out) <- c("modalite", "effectif")
       out$groupe <- "Total"
       out$pourcentage <- round(as.numeric(prop.table(tb)) * 100, digits)
       out <- out[, c("modalite", "groupe", "effectif", "pourcentage")]
@@ -167,7 +169,9 @@ test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
 
   normal <- if (normality_test) {
     all(vapply(split(x, g), function(z) isTRUE(check_normality(z, alpha)), logical(1)))
-  } else TRUE
+  } else {
+    TRUE
+  }
   var_eq <- if (k == 2) isTRUE(check_variance_equality(x, g, alpha)) else NA
 
   res <- tryCatch({
@@ -185,7 +189,8 @@ test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
              stat = unname(tt$statistic), p = tt$p.value,
              ic_bas = tt$conf.int[1], ic_haut = tt$conf.int[2])
       } else {
-        wt <- stats::wilcox.test(x = sp[[1]], y = sp[[2]], paired = paired, conf.int = TRUE, exact = FALSE)
+        wt <- stats::wilcox.test(x = sp[[1]], y = sp[[2]], paired = paired,
+                                 conf.int = TRUE, exact = FALSE)
         list(test = "Mann-Whitney", stat = unname(wt$statistic), p = wt$p.value,
              ic_bas = wt$conf.int[1], ic_haut = wt$conf.int[2])
       }
@@ -204,11 +209,14 @@ test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
 
   effet <- tryCatch({
     if (k == 2) {
-      m <- tapply(x, g, mean); s <- tapply(x, g, stats::sd); n <- tapply(x, g, length)
+      m <- tapply(x, g, mean)
+      s <- tapply(x, g, stats::sd)
+      n <- tapply(x, g, length)
       sp <- sqrt(((n[1] - 1) * s[1]^2 + (n[2] - 1) * s[2]^2) / (n[1] + n[2] - 2))
       unname((m[2] - m[1]) / sp)
     } else {
-      av <- stats::aov(x ~ g); ss <- summary(av)[[1]]$`Sum Sq`
+      av <- stats::aov(x ~ g)
+      ss <- summary(av)[[1]]$`Sum Sq`
       ss[1] / sum(ss)
     }
   }, error = function(e) NA_real_)
@@ -286,10 +294,12 @@ test_categorical_association <- function(df, var, group_var) {
 run_statistical_tests <- function(df, num_vars, cat_vars, group_var,
                                   p_adjust_method = "BH", alpha = 0.05,
                                   paired = FALSE, normality_test = TRUE) {
-  res_num <- do.call(rbind, lapply(num_vars, function(v)
-    test_numeric_by_group(df, v, group_var, paired, alpha, normality_test)))
-  res_cat <- do.call(rbind, lapply(setdiff(cat_vars, group_var), function(v)
-    test_categorical_association(df, v, group_var)))
+  res_num <- do.call(rbind, lapply(num_vars, function(v) {
+    test_numeric_by_group(df, v, group_var, paired, alpha, normality_test)
+  }))
+  res_cat <- do.call(rbind, lapply(setdiff(cat_vars, group_var), function(v) {
+    test_categorical_association(df, v, group_var)
+  }))
 
   cols <- c("variable", "groupe", "n", "test", "statistique", "p_value",
             "ic_95_bas", "ic_95_haut", "taille_effet", "mesure_effet")
@@ -315,9 +325,13 @@ run_statistical_tests <- function(df, num_vars, cat_vars, group_var,
 #' @return A square numeric matrix of p-values, same dimnames as `df`.
 #' @export
 cor_pvalues <- function(df, method = "spearman") {
-  n <- ncol(df); p <- matrix(NA, n, n, dimnames = list(names(df), names(df)))
+  n <- ncol(df)
+  p <- matrix(NA, n, n, dimnames = list(names(df), names(df)))
   for (i in seq_len(n)) for (j in seq_len(n)) {
-    if (i == j) { p[i, j] <- 0; next }
+    if (i == j) {
+      p[i, j] <- 0
+      next
+    }
     p[i, j] <- tryCatch(
       stats::cor.test(df[[i]], df[[j]], method = method, exact = FALSE)$p.value,
       error = function(e) NA_real_)

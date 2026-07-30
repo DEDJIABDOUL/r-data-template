@@ -32,8 +32,12 @@
 convert_types <- function(df, factors = NULL, numerics = NULL,
                           dates = NULL, date_format = "%Y-%m-%d") {
   for (v in intersect(factors,  names(df))) df[[v]] <- as.factor(df[[v]])
-  for (v in intersect(numerics, names(df))) df[[v]] <- suppressWarnings(as.numeric(as.character(df[[v]])))
-  for (v in intersect(dates,    names(df))) df[[v]] <- as.Date(as.character(df[[v]]), format = date_format)
+  for (v in intersect(numerics, names(df))) {
+    df[[v]] <- suppressWarnings(as.numeric(as.character(df[[v]])))
+  }
+  for (v in intersect(dates,    names(df))) {
+    df[[v]] <- as.Date(as.character(df[[v]]), format = date_format)
+  }
   df
 }
 

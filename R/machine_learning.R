@@ -78,15 +78,15 @@ train_ml_model <- function(df, target_var, problem_type = "classification",
     if (!is.null(positive_class)) {
       if (!positive_class %in% lvls_original) {
         stop("positive_class = '", positive_class, "' is not a level of '", target_var,
-            "' (levels: ", paste(lvls_original, collapse = ", "), ")")
+             "' (levels: ", paste(lvls_original, collapse = ", "), ")")
       }
     } else {
       positive_class <- lvls_original[2]
       message("[train_ml_model] positive_class not specified: defaulting to '",
-             positive_class, "' (2nd level of '", target_var, "'; levels are ",
-             paste(lvls_original, collapse = ", "), "). This determines the direction of ",
-             "sensitivity/specificity and the ROC curve - pass positive_class explicitly ",
-             "(the disease/event/failure class) rather than relying on this default.")
+              positive_class, "' (2nd level of '", target_var, "'; levels are ",
+              paste(lvls_original, collapse = ", "), "). This determines the direction of ",
+              "sensitivity/specificity and the ROC curve - pass positive_class explicitly ",
+              "(the disease/event/failure class) rather than relying on this default.")
     }
 
     levels(y_ml) <- make.names(lvls_original)
@@ -103,7 +103,11 @@ train_ml_model <- function(df, target_var, problem_type = "classification",
     method          = if (cv_repeats > 1) "repeatedcv" else "cv",
     number          = cv_folds, repeats = cv_repeats,
     classProbs      = (problem_type == "classification"),
-    summaryFunction = if (problem_type == "classification") caret::twoClassSummary else caret::defaultSummary,
+    summaryFunction = if (problem_type == "classification") {
+      caret::twoClassSummary
+    } else {
+      caret::defaultSummary
+    },
     savePredictions = "final", verboseIter = FALSE
   )
 
@@ -120,7 +124,10 @@ train_ml_model <- function(df, target_var, problem_type = "classification",
                  metric = metrique, preProcess = c("center", "scale", "nzv"), tuneLength = 5)
     if (!is.null(spec$family)) args$family <- spec$family
     do.call(caret::train, args)
-  }, error = function(e) { warning("Training failed: ", e$message); NULL })
+  }, error = function(e) {
+    warning("Training failed: ", e$message)
+    NULL
+  })
 
   predictions <- NULL
   if (!is.null(model)) {
@@ -160,7 +167,8 @@ plot_variable_importance <- function(model, top_n = 20, palette = default_palett
   names(df_imp)[1] <- "importance"
   df_imp <- utils::head(df_imp[order(-df_imp$importance), ], top_n)
 
-  p <- ggplot2::ggplot(df_imp, ggplot2::aes(x = importance, y = stats::reorder(variable, importance))) +
+  p <- ggplot2::ggplot(df_imp,
+                       ggplot2::aes(x = importance, y = stats::reorder(variable, importance))) +
     ggplot2::geom_col(fill = palette[1]) +
     ggplot2::labs(title = "Variable importance", x = "Relative importance", y = NULL)
 

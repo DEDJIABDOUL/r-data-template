@@ -27,7 +27,7 @@
   "transformation.R",            # discretize_numeric(), log_transform()
   "eda.R",                       # explore_data(), plot_numeric/categorical/scatter/...
   "statistics.R",                # describe_numeric/categorical, test_*, run_statistical_tests()
-  "visualization.R",             # plot_correlation_heatmap(), flag_multicollinearity(), plot_bar_error()
+  "visualization.R",             # plot_correlation_heatmap(), flag_multicollinearity(), ...
   "multivariate.R",              # fit_logistic_model(), odds_ratio_table(), fit_linear_model()
   "dimensionality_reduction.R",  # run_pca(), plot_pca_*(), run_kmeans(), plot_kmeans_elbow()
   "machine_learning.R",          # train_ml_model(), plot_variable_importance()

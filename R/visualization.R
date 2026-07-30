@@ -59,7 +59,9 @@ plot_correlation_heatmap <- function(df, method = "spearman", alpha = 0.05,
 flag_multicollinearity <- function(df, method = "spearman", threshold = 0.8) {
   cor_mat <- stats::cor(df, use = "pairwise.complete.obs", method = method)
   paires <- which(abs(cor_mat) > threshold & upper.tri(cor_mat), arr.ind = TRUE)
-  if (nrow(paires) == 0) return(data.frame(var1 = character(0), var2 = character(0), r = numeric(0)))
+  if (nrow(paires) == 0) {
+    return(data.frame(var1 = character(0), var2 = character(0), r = numeric(0)))
+  }
   data.frame(var1 = rownames(cor_mat)[paires[, 1]],
              var2 = colnames(cor_mat)[paires[, 2]],
              r = round(cor_mat[paires], 3))

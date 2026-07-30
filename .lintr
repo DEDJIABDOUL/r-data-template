@@ -13,7 +13,18 @@ linters: linters_with_defaults(
     #   2. Every ggplot2::aes(x, y, colour = group) call trips "no visible
     #      binding for global variable" - this is standard ggplot2
     #      non-standard evaluation, not an undefined variable.
-    object_usage_linter = NULL
+    object_usage_linter = NULL,
+    # indentation_linter is disabled project-wide: by default it requires
+    # wrapped call arguments to align under the opening bracket of the call
+    # (e.g. `stats::aggregate(` forces 26 spaces of hanging indent on the
+    # next line). This codebase consistently uses a fixed continuation
+    # indent instead (current indent + one step), on purpose - it keeps
+    # wrapped calls readable regardless of how long the (often namespaced,
+    # e.g. `ggplot2::geom_errorbar`) function name is, and doesn't require
+    # reindenting unrelated lines whenever a call is renamed. This is a
+    # deliberate style choice applied throughout R/, not inconsistent
+    # formatting - see CONTRIBUTING.md.
+    indentation_linter = NULL
   )
 exclusions: list(
     "renv",

@@ -30,8 +30,8 @@
   .pipeline_env$log <- rbind(
     .pipeline_env$log,
     data.frame(step = step, status = status, message = message,
-              horodatage = format(Sys.time(), "%H:%M:%S"),
-              stringsAsFactors = FALSE)
+               horodatage = format(Sys.time(), "%H:%M:%S"),
+               stringsAsFactors = FALSE)
   )
   invisible(NULL)
 }

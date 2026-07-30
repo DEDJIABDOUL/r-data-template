@@ -50,12 +50,15 @@ run_pca <- function(df, center = TRUE, scale = TRUE) {
 plot_pca_scree <- function(variance_table, n_predictors, palette = default_palette(),
                            top_n = 10) {
   vt <- utils::head(variance_table, top_n)
-  ggplot2::ggplot(vt, ggplot2::aes(x = stats::reorder(composante, -variance_pct), y = variance_pct)) +
+  ggplot2::ggplot(vt, ggplot2::aes(x = stats::reorder(composante, -variance_pct),
+                                   y = variance_pct)) +
     ggplot2::geom_col(fill = palette[1]) +
     ggplot2::geom_line(ggplot2::aes(y = variance_cumulee, group = 1), colour = palette[2]) +
     ggplot2::geom_point(ggplot2::aes(y = variance_cumulee), colour = palette[2]) +
-    ggplot2::geom_hline(yintercept = 100 / n_predictors, linetype = "dashed", colour = "grey40") +
-    ggplot2::labs(title = "Scree plot", subtitle = "Bars: variance per axis | Line: cumulative variance",
+    ggplot2::geom_hline(yintercept = 100 / n_predictors, linetype = "dashed",
+                        colour = "grey40") +
+    ggplot2::labs(title = "Scree plot",
+                  subtitle = "Bars: variance per axis | Line: cumulative variance",
                   x = NULL, y = "% of variance")
 }
 
@@ -137,8 +140,9 @@ run_kmeans <- function(mat, k = 3, seed = 123, nstart = 25) {
 plot_kmeans_elbow <- function(mat, k_max = 8, seed = 123, palette = default_palette()) {
   mat_scaled <- scale(stats::na.omit(mat))
   set.seed(seed)
-  inertie <- vapply(seq_len(k_max), function(k)
-    stats::kmeans(mat_scaled, centers = k, nstart = 25)$tot.withinss, numeric(1))
+  inertie <- vapply(seq_len(k_max), function(k) {
+    stats::kmeans(mat_scaled, centers = k, nstart = 25)$tot.withinss
+  }, numeric(1))
   ggplot2::ggplot(data.frame(k = seq_len(k_max), inertie = inertie), ggplot2::aes(k, inertie)) +
     ggplot2::geom_line(colour = palette[1]) + ggplot2::geom_point(size = 2.5) +
     ggplot2::scale_x_continuous(breaks = seq_len(k_max)) +

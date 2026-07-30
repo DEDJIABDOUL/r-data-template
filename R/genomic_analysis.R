@@ -109,8 +109,9 @@ differential_expression <- function(expr_matrix, condition, fdr_threshold = 0.05
     res_de <- limma::topTable(fit, coef = 2, number = Inf, adjust.method = "BH")
     res_de$gene <- rownames(res_de)
   } else {
-    pvals <- apply(expr_matrix, 1, function(g)
-      tryCatch(stats::t.test(g ~ condition)$p.value, error = function(e) NA_real_))
+    pvals <- apply(expr_matrix, 1, function(g) {
+      tryCatch(stats::t.test(g ~ condition)$p.value, error = function(e) NA_real_)
+    })
     lfc <- apply(expr_matrix, 1, function(g) diff(tapply(g, condition, mean)))
     res_de <- data.frame(gene = rownames(expr_matrix), logFC = lfc, P.Value = pvals,
                          adj.P.Val = stats::p.adjust(pvals, method = "BH"), row.names = NULL)
@@ -135,12 +136,15 @@ plot_volcano <- function(res_de, fdr_threshold = 0.05, lfc_threshold = 1,
                          palette = default_palette()) {
   ggplot2::ggplot(res_de, ggplot2::aes(x = logFC, y = -log10(P.Value), colour = regulation)) +
     ggplot2::geom_point(alpha = .65, size = 1.6) +
-    ggplot2::geom_vline(xintercept = c(-lfc_threshold, lfc_threshold), linetype = "dashed", colour = "grey45") +
+    ggplot2::geom_vline(xintercept = c(-lfc_threshold, lfc_threshold), linetype = "dashed",
+                        colour = "grey45") +
     ggplot2::geom_hline(yintercept = -log10(0.05), linetype = "dashed", colour = "grey45") +
-    ggplot2::scale_colour_manual(values = c("Up-regulated" = palette[2], "Down-regulated" = palette[1],
-                                            "Not significant" = "grey70")) +
+    ggplot2::scale_colour_manual(values = c(
+      "Up-regulated" = palette[2], "Down-regulated" = palette[1], "Not significant" = "grey70"
+    )) +
     ggplot2::labs(title = "Volcano plot",
-                  subtitle = paste0(sum(res_de$significatif), " significant genes (FDR < ", fdr_threshold, ")"),
+                  subtitle = paste0(sum(res_de$significatif), " significant genes (FDR < ",
+                                    fdr_threshold, ")"),
                   x = "log2 fold change", y = "-log10(p-value)", colour = NULL)
 }
 
@@ -177,8 +181,13 @@ plot_manhattan <- function(res_de, group_var = NULL, fdr_threshold = 0.05,
   d$logp <- -log10(d$P.Value)
 
   seuil <- suppressWarnings(max(d$P.Value[d$adj.P.Val < fdr_threshold], na.rm = TRUE))
-  colour_var <- if (!is.null(group_var) && group_var %in% names(d)) group_var
-                else if ("regulation" %in% names(d)) "regulation" else NULL
+  colour_var <- if (!is.null(group_var) && group_var %in% names(d)) {
+    group_var
+  } else if ("regulation" %in% names(d)) {
+    "regulation"
+  } else {
+    NULL
+  }
 
   p <- ggplot2::ggplot(d, ggplot2::aes(x = idx, y = logp))
   p <- if (!is.null(colour_var)) {
