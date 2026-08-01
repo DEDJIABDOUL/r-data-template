@@ -38,7 +38,10 @@ been anonymised and public for decades).
    for why this must never be left to its alphabetical default) then
    `evaluate_classification()` for accuracy, sensitivity, specificity, F1 and
    AUC, with an ROC curve and confusion matrix.
-8. **Report** — `generate_report()` writes a plain-text summary.
+8. **Report** — `generate_report()` writes a plain-text summary;
+   `generate_report_pdf()` writes the same content as a PDF with the key
+   figures (age by outcome, adjusted odds ratios, ROC curve, confusion
+   matrix, calibration plot) embedded.
 
 Every function used above is documented with a runnable example in
 [`documentation/index.html`](../../documentation/index.html#exemple-medical),

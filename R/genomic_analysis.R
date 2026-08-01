@@ -94,7 +94,8 @@ run_pca_omics <- function(expr_matrix, sample_meta, palette = default_palette())
 #' @param fdr_threshold Adjusted p-value threshold for significance.
 #' @param lfc_threshold Absolute log2 fold-change threshold for significance.
 #'
-#' @return A data frame with `gene`, `logFC`, `P.Value`, `adj.P.Val`,
+#' @return A data frame with `gene`, `logFC`, `AveExpr` (mean log-expression
+#'   across all samples, needed by [plot_ma()]), `P.Value`, `adj.P.Val`,
 #'   `significatif`, `regulation` (`"Up-regulated"` / `"Down-regulated"` /
 #'   `"Not significant"`), sorted by adjusted p-value.
 #' @export
@@ -113,7 +114,12 @@ differential_expression <- function(expr_matrix, condition, fdr_threshold = 0.05
       tryCatch(stats::t.test(g ~ condition)$p.value, error = function(e) NA_real_)
     })
     lfc <- apply(expr_matrix, 1, function(g) diff(tapply(g, condition, mean)))
-    res_de <- data.frame(gene = rownames(expr_matrix), logFC = lfc, P.Value = pvals,
+    # AveExpr: mean log-expression across all samples, regardless of condition -
+    # the x-axis of plot_ma(). limma's topTable() already provides this column;
+    # computed explicitly here so the fallback path exposes the same interface.
+    ave_expr <- rowMeans(expr_matrix)
+    res_de <- data.frame(gene = rownames(expr_matrix), logFC = lfc, AveExpr = ave_expr,
+                         P.Value = pvals,
                          adj.P.Val = stats::p.adjust(pvals, method = "BH"), row.names = NULL)
   }
 
@@ -146,6 +152,69 @@ plot_volcano <- function(res_de, fdr_threshold = 0.05, lfc_threshold = 1,
                   subtitle = paste0(sum(res_de$significatif), " significant genes (FDR < ",
                                     fdr_threshold, ")"),
                   x = "log2 fold change", y = "-log10(p-value)", colour = NULL)
+}
+
+#' MA-plot of a differential-expression result
+#'
+#' Complements [plot_volcano()]: plots fold-change against average
+#' expression instead of against significance. A volcano plot cannot reveal
+#' whether the significant features are concentrated among weakly-expressed
+#' genes — exactly the regime where a small absolute change produces an
+#' inflated fold-change, and where sequencing-depth/normalisation artefacts
+#' are most likely. If the significant points (coloured) cluster at the
+#' low-`AveExpr` end rather than spreading across the expression range, treat
+#' that as a signal to double-check filtering/normalisation before trusting
+#' the differential-expression call.
+#'
+#' @param res_de Result of [differential_expression()] (needs the `AveExpr`
+#'   column it provides).
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object.
+#' @export
+plot_ma <- function(res_de, palette = default_palette()) {
+  ggplot2::ggplot(res_de, ggplot2::aes(x = AveExpr, y = logFC, colour = regulation)) +
+    ggplot2::geom_point(alpha = .6, size = 1.6) +
+    ggplot2::geom_hline(yintercept = 0, colour = "grey40") +
+    ggplot2::scale_colour_manual(values = c(
+      "Up-regulated" = palette[2], "Down-regulated" = palette[1], "Not significant" = "grey70"
+    )) +
+    ggplot2::labs(title = "MA plot",
+                  subtitle = paste("Significant genes concentrated at the low-expression end",
+                                   "may indicate a technical artefact"),
+                  x = "Average expression (log scale)", y = "log2 fold change", colour = NULL)
+}
+
+#' Histogram of raw p-values from a differential-expression result
+#'
+#' A standard, under-used diagnostic of whether the underlying statistical
+#' model is well-specified. Under the null hypothesis, raw p-values are
+#' uniformly distributed on `[0, 1]`; a differential-expression analysis with
+#' real signal should show that uniform background plus a spike near 0 (the
+#' true positives). A different shape is a warning sign, independent of and
+#' complementary to what [plot_volcano()]/[plot_ma()] show:
+#'   * a spike near **1** (or a dip near 0) suggests an anti-conservative-to-
+#'     conservative model mismatch (e.g. an unmodelled batch effect, or the
+#'     `condition ~ .` no-limma fallback path being applied to raw, un-
+#'     normalised counts);
+#'   * a **uniform histogram with no spike near 0** suggests little or no
+#'     real signal — do not expect [differential_expression()]'s FDR
+#'     correction to manufacture significant genes out of noise.
+#'
+#' @param res_de Result of [differential_expression()] (needs the `P.Value`
+#'   column).
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object.
+#' @export
+plot_pvalue_histogram <- function(res_de, palette = default_palette()) {
+  ggplot2::ggplot(res_de, ggplot2::aes(x = P.Value)) +
+    ggplot2::geom_histogram(breaks = seq(0, 1, by = 0.05), fill = palette[1],
+                            colour = "white", alpha = .85) +
+    ggplot2::geom_hline(yintercept = nrow(res_de) / 20, linetype = "dashed", colour = "grey40") +
+    ggplot2::labs(title = "Distribution of raw p-values",
+                  subtitle = "Expect near-uniform + spike near 0 - dashed line: uniform reference",
+                  x = "Raw p-value", y = "Number of features")
 }
 
 #' Manhattan-style plot of per-feature significance

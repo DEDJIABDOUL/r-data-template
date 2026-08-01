@@ -81,10 +81,17 @@ cat("True positives recovered (of 100 injected):",
 save_table(res_de, "05_differential_expression", dirs)
 
 # ------------------------------------------------------------------------------
-# 6. Volcano plot and heatmap of top differentially-expressed genes
+# 6. Volcano plot, MA-plot, p-value histogram and heatmap
 # ------------------------------------------------------------------------------
-section("6. Volcano plot and heatmap")
-save_plot(plot_volcano(res_de), "06_volcano_plot", dirs)
+# Three complementary diagnostics, not just the volcano plot: the MA-plot
+# checks whether significant genes are concentrated among weakly-expressed
+# features (possible technical artefact), and the p-value histogram checks
+# whether the model itself looks well-specified (near-uniform + spike near 0).
+section("6. Volcano plot, MA-plot, p-value histogram and heatmap")
+p_volcano <- plot_volcano(res_de)
+save_plot(p_volcano, "06_volcano_plot", dirs)
+save_plot(plot_ma(res_de), "06_ma_plot", dirs)
+save_plot(plot_pvalue_histogram(res_de), "06_pvalue_histogram", dirs)
 
 grDevices::png(file.path(dirs$figures, "06_heatmap_top_genes.png"),
                width = 9 * 300, height = 9 * 300, res = 300)
@@ -92,12 +99,21 @@ plot_heatmap_de(expr_norm, res_de, n_genes = 40)
 grDevices::dev.off()
 
 # ------------------------------------------------------------------------------
-# 7. Report
+# 7. Report (plain text + PDF)
 # ------------------------------------------------------------------------------
 section("7. Summary report")
 generate_report(file.path(dirs$reports, "summary_report.txt"),
                 project_name = "Genomic example - Simulated expression data",
                 data_type = "genomic", data_source = "simulated", seed = SEED,
                 data_raw = as.data.frame(expr_matrix), data_final = as.data.frame(expr_norm))
+
+generate_report_pdf(file.path(dirs$reports, "summary_report.pdf"),
+                   project_name = "Genomic example - Simulated expression data",
+                   data_type = "genomic", data_source = "simulated", seed = SEED,
+                   data_raw = as.data.frame(expr_matrix), data_final = as.data.frame(expr_norm),
+                   figures = list("Sample PCA (QC)" = pca_omics$plot,
+                                  "Volcano plot" = p_volcano,
+                                  "MA plot" = plot_ma(res_de),
+                                  "P-value histogram" = plot_pvalue_histogram(res_de)))
 
 cat("\nDone. Results written to:", normalizePath(dirs$root), "\n")

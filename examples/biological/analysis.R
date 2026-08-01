@@ -60,7 +60,7 @@ section("2. Quality control")
 biomarker_vars <- grep("^biomarker_", names(data_raw), value = TRUE)
 qc <- quality_control(data_raw)
 out_qc <- detect_outliers(data_raw[, biomarker_vars, drop = FALSE], method = "iqr")
-print(out_qc)
+print_table(out_qc)
 save_table(out_qc, "02_outliers", dirs)
 
 # ------------------------------------------------------------------------------
@@ -79,7 +79,7 @@ save_plot(p_bar, "03_bar_error_biomarker_1", dirs)
 # ------------------------------------------------------------------------------
 section("4. Statistical tests")
 tests_results <- run_statistical_tests(data_raw, biomarker_vars, character(0), "condition")
-print(tests_results[, c("variable", "test", "p_value_f", "p_ajustee_f", "significatif")])
+print_table(tests_results[, c("variable", "test", "p_value_f", "p_ajustee_f", "significatif")])
 save_table(tests_results, "04_statistical_tests", dirs)
 
 # ------------------------------------------------------------------------------
@@ -95,9 +95,10 @@ save_plot(p_cor, "05_correlation_heatmap", dirs)
 section("6. PCA and clustering")
 pca <- run_pca(data_raw[, biomarker_vars, drop = FALSE])
 save_table(pca$variance_table, "06_pca_variance", dirs)
+p_pca_individuals <- plot_pca_individuals(pca, group = data_raw$condition)
 save_plot(plot_pca_scree(pca$variance_table, n_predictors = length(biomarker_vars)),
          "06_pca_scree", dirs)
-save_plot(plot_pca_individuals(pca, group = data_raw$condition), "06_pca_individuals", dirs)
+save_plot(p_pca_individuals, "06_pca_individuals", dirs)
 save_plot(plot_pca_variables(pca), "06_pca_variables", dirs)
 
 km <- run_kmeans(data_raw[, biomarker_vars, drop = FALSE], k = 3, seed = SEED)
@@ -107,12 +108,19 @@ cat("\nCluster assignment vs true condition:\n")
 print(table(cluster = km$cluster, condition = data_raw$condition))
 
 # ------------------------------------------------------------------------------
-# 7. Report
+# 7. Report (plain text + PDF)
 # ------------------------------------------------------------------------------
 section("7. Summary report")
 generate_report(file.path(dirs$reports, "summary_report.txt"),
                 project_name = "Biological example - Simulated experiment",
                 data_type = "biological", data_source = "simulated", seed = SEED,
                 data_raw = data_raw, data_final = data_raw, tests_results = tests_results)
+
+generate_report_pdf(file.path(dirs$reports, "summary_report.pdf"),
+                   project_name = "Biological example - Simulated experiment",
+                   data_type = "biological", data_source = "simulated", seed = SEED,
+                   data_raw = data_raw, data_final = data_raw, tests_results = tests_results,
+                   figures = list("Correlation heatmap" = p_cor,
+                                  "PCA - individuals" = p_pca_individuals))
 
 cat("\nDone. Results written to:", normalizePath(dirs$root), "\n")

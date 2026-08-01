@@ -79,6 +79,28 @@ BiocManager::install("limma")
 Defaults: FDR < 0.05 and |log2 fold-change| > 1 (i.e. at least a 2x change).
 Adjust `fdr_threshold`/`lfc_threshold` to your field's convention.
 
+### Beyond the volcano plot
+
+A volcano plot (fold-change vs. significance) answers one question — *which
+genes changed, and by how much* — and leaves two important ones
+unanswered. Always look at these alongside it, not instead of it:
+
+```r
+plot_ma(res_de)                # fold-change vs. average expression
+plot_pvalue_histogram(res_de)  # distribution of raw p-values
+```
+
+* **`plot_ma()`** — a volcano plot cannot reveal whether significant genes
+  are concentrated among weakly-expressed features, exactly the regime
+  where a small absolute change produces an inflated fold-change and where
+  sequencing-depth/normalisation artefacts are most likely to show up.
+* **`plot_pvalue_histogram()`** — a standard, under-used diagnostic of
+  whether the statistical model itself is well-specified. Raw p-values
+  should look near-uniform with a spike near 0 (the true positives); a
+  spike near 1, or a uniform histogram with no spike near 0, is a warning
+  sign about an unmodelled batch effect or a lack of real signal —
+  independent of anything the volcano plot or MA-plot can tell you.
+
 ## Batch correction
 
 Add the batch as a covariate in the design matrix passed to `limma::lmFit()`:

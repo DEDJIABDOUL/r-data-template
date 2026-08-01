@@ -169,3 +169,35 @@ signif_stars <- function(p) {
   cut(p, breaks = c(-Inf, 0.001, 0.01, 0.05, Inf),
       labels = c("***", "**", "*", "ns"), right = TRUE)
 }
+
+#' Print a data frame as a clean, aligned console table
+#'
+#' Base R's `print.data.frame()` is already usable, but numeric columns
+#' with mixed decimal-digit counts (`0.001`, `1.6`, `12`) don't line up, and
+#' row names print by default. Uses `knitr::kable(format = "simple")` when
+#' `knitr` is installed — a plain-text table layout designed for
+#' terminal/console output (unlike `kable()`'s *default* format, which
+#' produces Markdown pipe syntax meant for a rendered document, not a
+#' console) — with numeric columns aligned and rounded to `digits`. Falls
+#' back to `print(x, row.names = FALSE)` when `knitr` isn't installed, so
+#' every caller stays usable without a hard dependency (`knitr` is already
+#' pulled in incidentally to build `vignettes/introduction.Rmd`, but is now
+#' declared explicitly under `package_groups()$reporting`).
+#'
+#' @param x A data frame (or an object coercible to one).
+#' @param digits Number of decimal digits for numeric columns.
+#'
+#' @return `x`, invisibly.
+#' @export
+#'
+#' @examples
+#' print_table(mtcars[1:5, 1:4])
+print_table <- function(x, digits = 4) {
+  x <- as.data.frame(x)
+  if (has_pkg("knitr")) {
+    print(knitr::kable(x, format = "simple", digits = digits, row.names = FALSE))
+  } else {
+    print(x, row.names = FALSE, digits = digits)
+  }
+  invisible(x)
+}

@@ -213,3 +213,141 @@ plot_bar_error <- function(df, num_var, group_var, palette = default_palette()) 
                   x = NULL, y = num_var) +
     ggplot2::theme(legend.position = "none")
 }
+
+#' Bland-Altman plot: agreement between two measurement methods
+#'
+#' The reference method (since 1986, and an FDA-preferred approach) for
+#' checking whether two measurement methods **agree**, which is a different
+#' question from whether they are **correlated** — two methods with a
+#' constant or proportional bias can still correlate at r > 0.99 while
+#' disagreeing badly in absolute terms. Plots the difference between the two
+#' methods against their mean, with the mean difference (bias) and the 95%
+#' limits of agreement (`bias +/- 1.96 SD`) as reference lines. Points
+#' scattered outside the limits, or a trend in the differences across the
+#' measurement range (funnel shape, slope), indicate the two methods do not
+#' agree uniformly.
+#'
+#' @param df A data frame, one row per subject/sample.
+#' @param method1,method2 Names of the two numeric columns to compare (same
+#'   unit, measuring the same quantity).
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object, or `NULL` if `method1`/`method2` are not in `df`.
+#' @export
+plot_bland_altman <- function(df, method1, method2, palette = default_palette()) {
+  if (!check_var(df, method1) || !check_var(df, method2)) return(NULL)
+  d <- df[!is.na(df[[method1]]) & !is.na(df[[method2]]), ]
+
+  moyenne  <- (d[[method1]] + d[[method2]]) / 2
+  difference <- d[[method1]] - d[[method2]]
+  biais <- mean(difference)
+  ect   <- stats::sd(difference)
+  loa_bas <- biais - 1.96 * ect
+  loa_haut <- biais + 1.96 * ect
+
+  ggplot2::ggplot(data.frame(moyenne = moyenne, difference = difference),
+                  ggplot2::aes(moyenne, difference)) +
+    ggplot2::geom_point(alpha = .65, colour = palette[1]) +
+    ggplot2::geom_hline(yintercept = biais, colour = palette[2], linewidth = 1) +
+    ggplot2::geom_hline(yintercept = c(loa_bas, loa_haut), linetype = "dashed",
+                        colour = palette[2]) +
+    ggplot2::labs(title = "Bland-Altman plot",
+                  subtitle = paste0("Bias = ", round(biais, 3), " | 95% limits of agreement = [",
+                                    round(loa_bas, 3), "; ", round(loa_haut, 3), "]"),
+                  x = paste0("Mean of ", method1, " and ", method2),
+                  y = paste0(method1, " - ", method2))
+}
+
+#' Waterfall plot: best response per patient (oncology)
+#'
+#' The standard oncology-trial figure for tumour response: one bar per
+#' patient, sorted from worst progression to best response, coloured by
+#' RECIST-style response category. Complements the [plot_swimmer()] timeline
+#' view — the waterfall plot shows response *magnitude*, the swimmer plot
+#' shows response *timing and duration*; a full trial report typically
+#' includes both.
+#'
+#' @param df A data frame, one row per patient.
+#' @param id_var Name of the patient identifier column (one bar per level).
+#' @param response_var Name of the numeric column giving the best percentage
+#'   change from baseline (negative = shrinkage, positive = growth).
+#' @param threshold_response Response threshold (default `-30`, the RECIST
+#'   1.1 partial-response cut-off).
+#' @param threshold_progression Progression threshold (default `20`, the
+#'   RECIST 1.1 progressive-disease cut-off).
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object, or `NULL` if `id_var`/`response_var` are not in
+#'   `df`.
+#' @export
+plot_waterfall <- function(df, id_var, response_var, threshold_response = -30,
+                           threshold_progression = 20, palette = default_palette()) {
+  if (!check_var(df, id_var) || !check_var(df, response_var)) return(NULL)
+  d <- df[!is.na(df[[response_var]]), ]
+
+  d$categorie <- ifelse(d[[response_var]] <= threshold_response, "Response",
+                  ifelse(d[[response_var]] >= threshold_progression, "Progression", "Stable"))
+  d[[id_var]] <- stats::reorder(as.factor(d[[id_var]]), -d[[response_var]])
+
+  ggplot2::ggplot(d, ggplot2::aes(x = .data[[id_var]], y = .data[[response_var]],
+                                  fill = categorie)) +
+    ggplot2::geom_col(width = .8) +
+    ggplot2::geom_hline(yintercept = c(threshold_response, threshold_progression),
+                        linetype = "dashed", colour = "grey40") +
+    ggplot2::scale_fill_manual(values = c("Response" = palette[3], "Stable" = palette[8],
+                                          "Progression" = palette[2])) +
+    ggplot2::labs(title = "Waterfall plot: best response per patient",
+                  subtitle = paste0("Dashed lines: response <= ", threshold_response, "% | ",
+                                    "progression >= ", threshold_progression, "%"),
+                  x = NULL, y = "Best % change from baseline", fill = NULL) +
+    ggplot2::theme(axis.text.x = ggplot2::element_blank(), axis.ticks.x = ggplot2::element_blank())
+}
+
+#' Swimmer plot: treatment duration and events per patient (oncology)
+#'
+#' Shows one horizontal bar per patient spanning their time on treatment (or
+#' time in study), optionally annotated with an event marker at the end of
+#' the bar (e.g. response, progression, death, still ongoing). Complements
+#' [plot_waterfall()]: the waterfall plot shows response *magnitude*, the
+#' swimmer plot adds *timing and duration*, which a single best-response
+#' percentage cannot convey (e.g. two patients with the same best response
+#' can differ enormously in how long that response lasted).
+#'
+#' @param df A data frame, one row per patient.
+#' @param id_var Name of the patient identifier column (one bar per level).
+#' @param duration_var Name of the numeric column giving time on treatment
+#'   (or in study).
+#' @param start_var Optional name of a numeric column giving each patient's
+#'   start time (e.g. time since enrolment began), for a staggered-entry
+#'   design. Defaults to `0` for every patient (all start at the origin).
+#' @param event_var Optional name of a categorical column (e.g. `"Response"`,
+#'   `"Progression"`, `"Death"`, `"Ongoing"`) plotted as a coloured marker at
+#'   the end of each bar.
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object, or `NULL` if `id_var`/`duration_var` are not in
+#'   `df`.
+#' @export
+plot_swimmer <- function(df, id_var, duration_var, start_var = NULL, event_var = NULL,
+                         palette = default_palette()) {
+  if (!check_var(df, id_var) || !check_var(df, duration_var)) return(NULL)
+  d <- df[!is.na(df[[duration_var]]), ]
+  d$depart <- if (check_var(d, start_var)) d[[start_var]] else 0
+  d[[id_var]] <- stats::reorder(as.factor(d[[id_var]]), d$depart + d[[duration_var]])
+
+  p <- ggplot2::ggplot(d, ggplot2::aes(y = .data[[id_var]])) +
+    ggplot2::geom_segment(ggplot2::aes(x = depart, xend = depart + .data[[duration_var]],
+                                       yend = .data[[id_var]]),
+                          colour = palette[1], linewidth = 3, lineend = "round") +
+    ggplot2::labs(title = "Swimmer plot: time on treatment per patient",
+                  x = "Time", y = NULL)
+
+  if (check_var(d, event_var)) {
+    n_evenements <- nlevels(as.factor(d[[event_var]]))
+    p <- p + ggplot2::geom_point(ggplot2::aes(x = depart + .data[[duration_var]],
+                                              colour = .data[[event_var]]), size = 3) +
+      ggplot2::scale_colour_manual(values = rep(palette, length.out = n_evenements)) +
+      ggplot2::labs(colour = event_var)
+  }
+  p
+}

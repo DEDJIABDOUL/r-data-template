@@ -12,6 +12,30 @@ IQR, coefficient of variation and SEM. `describe_categorical()` reports
 counts and percentages, columnwise when `by` is given (percentages sum to
 100% within each group).
 
+## Printing tables in the console
+
+```r
+print_table(run_statistical_tests(data_final, num_vars, cat_vars, "target"))
+```
+
+Base R's `print(x, row.names = FALSE)` is usable but numeric columns with
+mixed decimal-digit counts (`0.001`, `1.6`, `12`) don't visually line up.
+`print_table()` ([`R/utils.R`](../R/utils.R)) uses
+`knitr::kable(format = "simple")` when `knitr` is installed — a plain-text
+table layout meant for terminal/console output specifically (unlike
+`kable()`'s *default* format, which is Markdown pipe syntax meant for a
+rendered document) — with numeric columns aligned and rounded consistently.
+Falls back to `print(x, row.names = FALSE)` when `knitr` isn't installed,
+so every caller stays usable either way. Used throughout `examples/*/analysis.R`
+for `run_statistical_tests()`, `describe_numeric()`, `detect_outliers()` and
+model-evaluation metrics tables.
+
+For a rendered document (HTML/PDF/Word) rather than console output, use
+`knitr::kable()` directly inside an R Markdown/Quarto chunk instead — see
+[`vignettes/introduction.Rmd`](../vignettes/introduction.Rmd) for a worked
+example, and [`docs/reproducibility.md`](reproducibility.md) for
+`generate_report_pdf()`, this project's non-knitr PDF report.
+
 ## Adaptive test selection
 
 `run_statistical_tests()` ([`R/statistics.R`](../R/statistics.R)) applies
@@ -39,6 +63,29 @@ for 3–5000 observations); variance equality with Levene's test
 (`car::leveneTest()`, falling back to Bartlett's test if `car` isn't
 installed).
 
+### When normality can't be tested at all
+
+Two situations fall outside Shapiro-Wilk's `3–5000` range, and
+`test_numeric_by_group()`/`run_statistical_tests()` handle each explicitly
+rather than silently defaulting to non-parametric — every non-obvious
+decision is surfaced in the result's **`note` column**:
+
+* **A constant group** (zero variance — e.g. a biomarker below the
+  detection limit for an entire arm, a dose fixed at 0 in a placebo arm).
+  Normality is undefined here, not rejected; a non-parametric test is used
+  as a precaution.
+* **A group larger than 5000 observations** (biobank-scale data). By
+  default (`large_n_parametric = TRUE`), normality is *assumed* via the
+  Central Limit Theorem rather than falling back to non-parametric only
+  because Shapiro-Wilk no longer applies at that sample size — pass
+  `large_n_parametric = FALSE` to keep the conservative non-parametric
+  default instead.
+
+```r
+res <- test_numeric_by_group(df, "biomarker", "arm")
+res$note   # e.g. "Zero variance in group(s): placebo -> ..."
+```
+
 **Effect sizes are always reported alongside the p-value** — a p-value alone
 says nothing about magnitude:
 
@@ -51,6 +98,15 @@ says nothing about magnitude:
 Both are computed directly with base R formulas — this template does not
 depend on the `effectsize` package (see the note in
 [`installation.md`](installation.md)).
+
+Cramer's V is always computed from the *uncorrected* chi-squared statistic
+(independent of whether the reported test is Chi-squared or Fisher's exact —
+Yates' continuity correction is specific to the chi-squared p-value
+approximation, not the effect-size formula). When expected counts are too
+small for the Chi-squared test and Fisher's exact test is used instead, V is
+still reported (there is no standardised small-sample analogue in base R)
+but flagged via `note`, since an asymptotic approximation is least reliable
+in exactly that regime.
 
 ### Multiple-testing correction
 

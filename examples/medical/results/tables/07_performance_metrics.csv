@@ -8,3 +8,4 @@
 "F1",0.8889
 "Balanced Accuracy",0.8976
 "AUC",0.9294
+"Brier score",0.0959

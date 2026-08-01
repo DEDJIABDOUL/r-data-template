@@ -21,13 +21,34 @@
 #'   the full model. WARNING: automatic selection biases p-values and
 #'   confidence intervals; in clinical research a model specified a priori
 #'   on biological grounds is preferred, with stepwise selection kept
-#'   exploratory.
+#'   exploratory. Separately: `stats::step()` compares the AIC of models
+#'   with different covariates; if those covariates have non-overlapping
+#'   missingness, `glm()`'s default complete-case handling would silently
+#'   refit each candidate on a *different* subset, making the AIC values
+#'   `step()` compares invalid (see `?step`, and the worked example in
+#'   `tests/testthat/test-models.R` showing a genuinely relevant predictor
+#'   made to look artificially better purely by recovering the rows its own
+#'   missingness had excluded). `fit_logistic_model()` avoids this by
+#'   restricting to one common complete-case subset (`target_var` +
+#'   `predictors`) up front, so every candidate model along the search is
+#'   fit on the same N.
 #'
 #' @return A list with `model` (the full `glm` object), `model_selected`
 #'   (after AIC selection, or identical to `model` if `select_aic = FALSE`),
 #'   and `formula`.
 #' @export
 fit_logistic_model <- function(df, target_var, predictors, select_aic = TRUE) {
+  vars_used <- c(target_var, predictors)
+  n_avant <- nrow(df)
+  df <- df[stats::complete.cases(df[, vars_used, drop = FALSE]), , drop = FALSE]
+  n_exclues <- n_avant - nrow(df)
+  if (n_exclues > 0) {
+    message("[fit_logistic_model] ", n_exclues, " row(s) with a missing value in '",
+            target_var, "' or in a predictor were excluded, so every candidate model ",
+            "considered by stepwise selection is fit on the same, consistent sample ",
+            "(see ?step).")
+  }
+
   y <- df[[target_var]]
   if (!is.factor(y)) df[[target_var]] <- as.factor(y)
 

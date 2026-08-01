@@ -57,11 +57,33 @@ paths relative to the repository root (see the `find_repo_root()` helper at
 the top of each `examples/*/analysis.R`) — there are no absolute,
 machine-specific paths anywhere in this codebase.
 
-## 5. Dynamic reports
+## 5. Reports — plain text and PDF
 
-**Not yet implemented as `.Rmd`/`.qmd` output** in this repository beyond the
-plain-text `generate_report()` — but the template is written so that its
-sections could be split into R Markdown/Quarto chunks:
+```r
+generate_report(file.path(dirs$reports, "summary_report.txt"),
+                project_name = "My analysis", data_raw = data_raw, data_final = data_final,
+                tests_results = tests_results, metrics = metrics)
+
+generate_report_pdf(file.path(dirs$reports, "summary_report.pdf"),
+                    project_name = "My analysis", data_raw = data_raw, data_final = data_final,
+                    tests_results = tests_results, metrics = metrics,
+                    figures = list("ROC curve" = p_roc, "Volcano plot" = p_volcano))
+```
+
+[`generate_report_pdf()`](../R/export.R) is the PDF counterpart of
+[`generate_report()`](../R/export.R): the same summary content (dataset size,
+test results, model metrics, limitations, session info — both are built from
+one shared internal helper, `.build_report_sections()`, so they cannot
+silently drift apart) plus the key `ggplot` figures of the analysis embedded
+as full pages, one per named entry in `figures`. It renders with
+`grDevices::pdf()` + `graphics::text()` only — no `rmarkdown`/pandoc/LaTeX
+dependency, so it always works wherever this project's own figures already
+render, with nothing extra to install and no risk of a missing system LaTeX
+distribution breaking CI. All three `examples/*/analysis.R` call it at the
+end, alongside the plain-text report.
+
+For a richer, narrative write-up beyond a fixed summary template, the
+template's sections could still be split into R Markdown/Quarto chunks:
 
 ```r
 quarto::quarto_render("report.qmd")
@@ -72,9 +94,10 @@ longer-form, narrative `.Rmd` write-ups.
 
 ## 6. Session information
 
-Every `generate_report()` call appends `utils::sessionInfo()` (R version,
-platform, attached package versions) to the report — this is what lets a
-reader diagnose a version-specific discrepancy months later.
+Every `generate_report()`/`generate_report_pdf()` call appends
+`utils::sessionInfo()` (R version, platform, attached package versions) to
+the report — this is what lets a reader diagnose a version-specific
+discrepancy months later.
 
 ## 7. Sensitive data
 

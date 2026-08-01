@@ -52,7 +52,14 @@ describe_numeric <- function(df, vars = NULL, by = NULL, digits = 2) {
       q1       = round(stats::quantile(x, .25), digits), mediane = round(stats::median(x), digits),
       q3       = round(stats::quantile(x, .75), digits), max = round(max(x), digits),
       iqr      = round(stats::IQR(x), digits),
-      cv_pct   = round(stats::sd(x) / mean(x) * 100, 1),
+      # The coefficient of variation is only meaningful for ratio-scale,
+      # strictly positive quantities (e.g. age, cholesterol): with a mean at
+      # or below zero (deltas, log-ratios, change scores -- common in
+      # biology) the ratio is either undefined or sign-flipped nonsense
+      # (e.g. -374%) that would otherwise be printed in every Table 1 with
+      # no indication anything is wrong. NA makes the inapplicability
+      # explicit instead.
+      cv_pct   = if (mean(x) > 0) round(stats::sd(x) / mean(x) * 100, 1) else NA_real_,
       sem      = round(stats::sd(x) / sqrt(length(x)), digits),
       row.names = NULL
     )
@@ -107,18 +114,29 @@ describe_categorical <- function(df, vars = NULL, by = NULL, digits = 2) {
 
 #' Test whether a numeric vector is approximately normally distributed
 #'
-#' Shapiro-Wilk is only valid for `3 <= n <= 5000`.
+#' Shapiro-Wilk is only valid for `3 <= n <= 5000`. A constant vector (zero
+#' variance) is a distinct case from "not normal": there is nothing to test,
+#' so it also returns `NA` rather than being routed through
+#' `stats::shapiro.test()`, which errors on constant input ("all 'x' values
+#' are identical") instead of returning a p-value. A single unguarded call
+#' to `shapiro.test()` on a zero-variance group used to crash the entire
+#' batch of tests in [run_statistical_tests()] — see
+#' `tests/testthat/test-statistics.R` for the regression test. The
+#' `tryCatch()` is defense in depth for any other pathological input
+#' `shapiro.test()` might reject.
 #'
 #' @param x A numeric vector.
 #' @param alpha Significance threshold.
 #'
 #' @return `TRUE` if normality is not rejected, `FALSE` if rejected, `NA` if
-#'   the test could not be applied.
+#'   the test could not be applied (too few/many observations, or a constant
+#'   vector).
 #' @export
 check_normality <- function(x, alpha = 0.05) {
   x <- x[!is.na(x)]
   if (length(x) < 3 || length(x) > 5000) return(NA)
-  stats::shapiro.test(x)$p.value > alpha
+  if (stats::sd(x) == 0) return(NA)
+  tryCatch(stats::shapiro.test(x)$p.value > alpha, error = function(e) NA)
 }
 
 #' Test for equal variances between two (or more) groups
@@ -142,6 +160,59 @@ check_variance_equality <- function(x, g, alpha = 0.05) {
   }, error = function(e) NA)
 }
 
+#' Decide whether groups should be treated as normal for test selection
+#'
+#' Internal helper for [test_numeric_by_group()]. `check_normality()` alone
+#' collapses three distinct situations into a single `NA`: a constant
+#' (zero-variance) group, for which normality is undefined rather than
+#' rejected; a group too large for Shapiro-Wilk (`n > 5000`), for which the
+#' Central Limit Theorem is the standard justification for a parametric test
+#' instead of defaulting to non-parametric only because the test doesn't
+#' apply at that sample size; and the ordinary case where Shapiro-Wilk
+#' actually ran. This makes the automated decision explicit via `note`
+#' instead of silently picking a branch.
+#'
+#' @param x_by_group A list of numeric vectors, one per group (as returned by
+#'   `split()`).
+#' @param alpha Significance threshold forwarded to [check_normality()].
+#' @param large_n_parametric If `TRUE` (default), a group with more than
+#'   5000 observations is assumed normal (Central Limit Theorem) rather than
+#'   falling back to a non-parametric test solely because Shapiro-Wilk is
+#'   inapplicable at that sample size.
+#'
+#' @return A list with `normal` (logical) and `note` (character, `NA` when
+#'   nothing noteworthy happened).
+#' @keywords internal
+.assess_normality_by_group <- function(x_by_group, alpha = 0.05, large_n_parametric = TRUE) {
+  n_per_group  <- vapply(x_by_group, length, integer(1))
+  sd_per_group <- vapply(x_by_group, stats::sd, numeric(1))
+  constant_groups <- names(x_by_group)[!is.na(sd_per_group) & sd_per_group == 0]
+  large_groups    <- names(x_by_group)[n_per_group > 5000]
+
+  if (length(constant_groups) > 0) {
+    return(list(
+      normal = FALSE,
+      note = paste0("Zero variance in group(s): ", paste(constant_groups, collapse = ", "),
+                    " -> normality untestable, non-parametric test used as a precaution.")))
+  }
+  if (length(large_groups) > 0) {
+    if (isTRUE(large_n_parametric)) {
+      return(list(
+        normal = TRUE,
+        note = paste0("n > 5000 in group(s): ", paste(large_groups, collapse = ", "),
+                      " -> Shapiro-Wilk not applicable; normality assumed via the ",
+                      "Central Limit Theorem (large_n_parametric = TRUE).")))
+    }
+    return(list(
+      normal = FALSE,
+      note = paste0("n > 5000 in group(s): ", paste(large_groups, collapse = ", "),
+                    " -> Shapiro-Wilk not applicable; non-parametric test used by ",
+                    "default (large_n_parametric = FALSE).")))
+  }
+  list(normal = all(vapply(x_by_group, function(z) isTRUE(check_normality(z, alpha)), logical(1))),
+       note = NA_character_)
+}
+
 #' Compare a numeric variable across the levels of a grouping variable
 #'
 #' Automatically selects Student's t-test, Welch's t-test, Mann-Whitney,
@@ -155,23 +226,31 @@ check_variance_equality <- function(x, g, alpha = 0.05) {
 #' @param alpha Significance threshold.
 #' @param normality_test Perform the normality check; if `FALSE`, data is
 #'   assumed normal.
+#' @param large_n_parametric See [.assess_normality_by_group()]. Default
+#'   `TRUE`: a group larger than 5000 observations (where Shapiro-Wilk no
+#'   longer applies) is assumed normal via the Central Limit Theorem rather
+#'   than silently defaulting to a non-parametric test.
 #'
 #' @return A one-row data frame of test results, or `NULL` if the test could
-#'   not be run (e.g. fewer than 2 groups).
+#'   not be run (e.g. fewer than 2 groups). Includes a `note` column
+#'   explaining any non-obvious automated decision (`NA` when nothing
+#'   noteworthy happened).
 #' @export
 test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
-                                  alpha = 0.05, normality_test = TRUE) {
+                                  alpha = 0.05, normality_test = TRUE,
+                                  large_n_parametric = TRUE) {
   d <- df[!is.na(df[[num_var]]) & !is.na(df[[group_var]]), ]
   g <- droplevels(as.factor(d[[group_var]]))
   x <- d[[num_var]]
   k <- nlevels(g)
   if (k < 2) return(NULL)
 
-  normal <- if (normality_test) {
-    all(vapply(split(x, g), function(z) isTRUE(check_normality(z, alpha)), logical(1)))
+  normal_info <- if (normality_test) {
+    .assess_normality_by_group(split(x, g), alpha, large_n_parametric)
   } else {
-    TRUE
+    list(normal = TRUE, note = NA_character_)
   }
+  normal <- normal_info$normal
   var_eq <- if (k == 2) isTRUE(check_variance_equality(x, g, alpha)) else NA
 
   res <- tryCatch({
@@ -228,6 +307,7 @@ test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
     ic_95_bas = round(res$ic_bas, 4), ic_95_haut = round(res$ic_haut, 4),
     taille_effet = round(effet, 4),
     mesure_effet = if (k == 2) "Cohen's d" else "eta squared",
+    note = normal_info$note,
     row.names = NULL
   )
 }
@@ -238,11 +318,24 @@ test_numeric_by_group <- function(df, num_var, group_var, paired = FALSE,
 #' >= 5, otherwise Fisher's exact test. Reports Cramer's V as the effect
 #' size.
 #'
+#' Cramer's V is always computed from the *uncorrected* chi-squared
+#' statistic (`correct = FALSE`), independently of whichever test
+#' (`chi2_ok`) was actually used for the reported p-value: Yates' continuity
+#' correction is a p-value-specific adjustment for the chi-squared
+#' *distribution* approximation, not part of the standard effect-size
+#' formula (this mirrors common implementations such as
+#' `rcompanion::cramerV()`). When expected counts are too small for the
+#' chi-squared approximation and Fisher's exact test is used instead, V is
+#' still reported (there is no standardised small-sample analogue in base
+#' R) but flagged via `note`, since it remains an asymptotic approximation
+#' precisely in the regime where it is least reliable.
+#'
 #' @param df A data frame.
 #' @param var,group_var Names of the two categorical columns.
 #'
 #' @return A one-row data frame of test results, or `NULL` if the
-#'   contingency table is degenerate.
+#'   contingency table is degenerate. Includes a `note` column, `NA` unless
+#'   Cramer's V should be interpreted with caution (see Details).
 #' @export
 test_categorical_association <- function(df, var, group_var) {
   tb <- table(df[[var]], df[[group_var]])
@@ -263,7 +356,9 @@ test_categorical_association <- function(df, var, group_var) {
   if (is.null(res)) return(NULL)
 
   n <- sum(tb)
-  chi2 <- suppressWarnings(stats::chisq.test(tb)$statistic)
+  # Uncorrected chi-squared statistic, used purely as the input to the V
+  # formula -- see Details above for why this is independent of `chi2_ok`.
+  chi2 <- suppressWarnings(stats::chisq.test(tb, correct = FALSE)$statistic)
   v_cramer <- sqrt(as.numeric(chi2) / (n * (min(dim(tb)) - 1)))
 
   data.frame(
@@ -271,6 +366,11 @@ test_categorical_association <- function(df, var, group_var) {
     statistique = round(res$stat, 4), p_value = res$p,
     ic_95_bas = NA, ic_95_haut = NA,
     taille_effet = round(v_cramer, 4), mesure_effet = "Cramer's V",
+    note = if (chi2_ok) {
+      NA_character_
+    } else {
+      "Expected counts < 5: Cramer's V is an asymptotic approximation, interpret with caution."
+    },
     row.names = NULL
   )
 }
@@ -286,23 +386,31 @@ test_categorical_association <- function(df, var, group_var) {
 #'   `"BH"`, i.e. Benjamini-Hochberg FDR control — recommended when running
 #'   many tests, as is typical in biology).
 #' @param alpha Significance threshold applied to the adjusted p-value.
-#' @param paired,normality_test See [test_numeric_by_group()].
+#' @param paired,normality_test,large_n_parametric See
+#'   [test_numeric_by_group()].
 #'
 #' @return A data frame combining every test result, with added columns
-#'   `p_ajustee`, `significatif`, `etoiles`; sorted by raw p-value.
+#'   `p_ajustee`, `significatif`, `etoiles`; sorted by raw p-value. The
+#'   `note` column (from [test_numeric_by_group()] /
+#'   [test_categorical_association()]) surfaces any non-obvious automated
+#'   decision — e.g. a zero-variance group, a sample too large for
+#'   Shapiro-Wilk, or a Cramer's V computed under small expected counts —
+#'   instead of leaving it silent.
 #' @export
 run_statistical_tests <- function(df, num_vars, cat_vars, group_var,
                                   p_adjust_method = "BH", alpha = 0.05,
-                                  paired = FALSE, normality_test = TRUE) {
+                                  paired = FALSE, normality_test = TRUE,
+                                  large_n_parametric = TRUE) {
   res_num <- do.call(rbind, lapply(num_vars, function(v) {
-    test_numeric_by_group(df, v, group_var, paired, alpha, normality_test)
+    test_numeric_by_group(df, v, group_var, paired, alpha, normality_test,
+                          large_n_parametric)
   }))
   res_cat <- do.call(rbind, lapply(setdiff(cat_vars, group_var), function(v) {
     test_categorical_association(df, v, group_var)
   }))
 
   cols <- c("variable", "groupe", "n", "test", "statistique", "p_value",
-            "ic_95_bas", "ic_95_haut", "taille_effet", "mesure_effet")
+            "ic_95_bas", "ic_95_haut", "taille_effet", "mesure_effet", "note")
   tests_results <- rbind(
     if (!is.null(res_num)) res_num[, cols] else NULL,
     if (!is.null(res_cat)) res_cat[, cols] else NULL

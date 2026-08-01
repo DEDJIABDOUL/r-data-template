@@ -34,7 +34,8 @@ found).
    requires no Bioconductor installation).
 6. **Volcano plot and heatmap** — `plot_volcano()`, `plot_heatmap_de()` of
    the top significant genes (per-gene z-scores).
-7. **Report** — `generate_report()`.
+7. **Report** — `generate_report()` (plain text) and `generate_report_pdf()`
+   (PDF with the sample PCA and volcano plot embedded).
 
 ## Run it
 

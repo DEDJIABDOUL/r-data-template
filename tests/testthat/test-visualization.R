@@ -53,6 +53,43 @@ test_that("plot_ridgeline/plot_lollipop/plot_dumbbell return ggplot objects, NUL
   expect_null(plot_dumbbell(paired, "patient", "avant", "not_a_column"))
 })
 
+test_that("plot_bland_altman computes bias/limits of agreement and returns ggplot", {
+  set.seed(1)
+  n <- 50
+  df <- data.frame(method_A = stats::rnorm(n, 100, 15))
+  df$method_B <- df$method_A + 2   # method_B reads exactly 2 higher than method_A
+
+  p <- plot_bland_altman(df, "method_A", "method_B")
+  expect_s3_class(p, "ggplot")
+  # bias = mean(method_A - method_B) = -2
+  expect_match(p$labels$subtitle, "Bias = -2", fixed = TRUE)
+  expect_null(plot_bland_altman(df, "method_A", "not_a_column"))
+})
+
+test_that("plot_waterfall categorises response/stable/progression using RECIST-style defaults", {
+  df <- data.frame(patient = paste0("P", 1:6),
+                   best_response_pct = c(-80, -30, -10, 0, 20, 60))
+  p <- plot_waterfall(df, "patient", "best_response_pct")
+  expect_s3_class(p, "ggplot")
+  expect_equal(p$data$categorie, c("Response", "Response", "Stable", "Stable",
+                                   "Progression", "Progression"))
+  expect_null(plot_waterfall(df, "patient", "not_a_column"))
+})
+
+test_that("plot_swimmer handles the default (no start/event), and with start_var/event_var", {
+  df <- data.frame(patient = paste0("P", 1:5), duration_months = c(2, 5, 8, 12, 20),
+                   start_month = c(0, 1, 0, 3, 2),
+                   event = c("Response", "Progression", "Ongoing", "Death", "Response"))
+
+  p1 <- plot_swimmer(df, "patient", "duration_months")
+  expect_s3_class(p1, "ggplot")
+
+  p2 <- plot_swimmer(df, "patient", "duration_months", start_var = "start_month",
+                     event_var = "event")
+  expect_s3_class(p2, "ggplot")
+  expect_null(plot_swimmer(df, "not_a_column", "duration_months"))
+})
+
 test_that("save_plot and save_table write files under the expected directories", {
   tmp <- tempfile("rdatatest_")
   dirs <- create_project_dirs(tmp)

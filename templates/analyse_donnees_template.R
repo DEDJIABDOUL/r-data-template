@@ -1338,8 +1338,12 @@ if (RUN_DESCRIPTIVE) {
         q3       = round(stats::quantile(x, .75), digits),
         max      = round(max(x), digits),
         iqr      = round(stats::IQR(x), digits),
-        # Coefficient de variation : dispersion relative, comparable entre variables
-        cv_pct   = round(stats::sd(x) / mean(x) * 100, 1),
+        # Coefficient de variation : dispersion relative, comparable entre variables.
+        # N'a de sens que pour une echelle ratio strictement positive (age, cholesterol) ;
+        # pour une variable dont la moyenne est nulle ou negative (delta, log-ratio, score
+        # de variation), le ratio est indefini ou trompeur (ex. -374 %) -> NA plutot qu'un
+        # chiffre incorrect affiche sans avertissement dans le Tableau 1.
+        cv_pct   = if (mean(x) > 0) round(stats::sd(x) / mean(x) * 100, 1) else NA_real_,
         # Erreur standard de la moyenne
         sem      = round(stats::sd(x) / sqrt(length(x)), digits),
         row.names = NULL
@@ -1577,7 +1581,14 @@ if (RUN_TESTS && check_var(data_final, GROUP_VARIABLE)) {
     x <- x[!is.na(x)]
     # Shapiro-Wilk n'est valide que pour 3 <= n <= 5000
     if (length(x) < 3 || length(x) > 5000) return(NA)
-    stats::shapiro.test(x)$p.value > alpha   # TRUE = normalite non rejetee
+    # CORRECTIF : un groupe constant (variance nulle -- ex. un biomarqueur sous le
+    # seuil de detection dans tout un bras) fait planter shapiro.test() ("all 'x'
+    # values are identical") au lieu de renvoyer une p-value. Non intercepte, cela
+    # arretait TOUTE la section 14 (toutes variables confondues), pas seulement la
+    # variable fautive. La normalite n'est simplement pas testable ici (NA), ce
+    # n'est pas un rejet de la normalite.
+    if (stats::sd(x) == 0) return(NA)
+    tryCatch(stats::shapiro.test(x)$p.value > alpha, error = function(e) NA)
   }
 
   check_variance_equality <- function(x, g, alpha = ALPHA) {
@@ -1995,6 +2006,20 @@ if (RUN_DIMRED && length(NUM_VARS) >= 3) {
   idx_pca <- which(stats::complete.cases(mat_pca))   # indices des lignes completes
   mat_pca <- mat_pca[idx_pca, , drop = FALSE]
 
+  # CORRECTIF : une colonne constante (variance nulle) fait planter
+  # prcomp(scale. = TRUE) ("impossible de standardiser une constante/une colonne
+  # nulle") et scale() la transforme silencieusement en NaN, ce qui fait ensuite
+  # echouer kmeans() avec un message cryptique ("NA/NaN/Inf dans un appel a une
+  # fonction externe") qui ne pointe vers aucune cause identifiable. On retire ces
+  # colonnes en amont, avec un message explicite, plutot que de planter plus loin.
+  var_nulle <- vapply(mat_pca, function(v) { s <- stats::var(v); !is.na(s) && s == 0 },
+                      logical(1))
+  if (any(var_nulle)) {
+    log_msg("Colonne(s) constante(s) retiree(s) avant ACP/k-means (variance nulle) : ",
+            paste(names(var_nulle)[var_nulle], collapse = ", "))
+    mat_pca <- mat_pca[, !var_nulle, drop = FALSE]
+  }
+
   # --- 17.1 Analyse en composantes principales --------------------------------
   pca <- stats::prcomp(mat_pca, center = TRUE, scale. = TRUE)
   var_exp <- (pca$sdev^2) / sum(pca$sdev^2)
@@ -2135,9 +2160,16 @@ if (RUN_ML && check_var(data_final, TARGET_VARIABLE) && has_pkg("caret")) {
     # caret exige des noms de modalites valides comme noms d'objets R
     levels(y_ml) <- make.names(levels(y_ml))
     ml_data[[TARGET_VARIABLE]] <- y_ml
+    # >>> A ADAPTER : la classe d'interet clinique (maladie/evenement/echec).
+    # Par defaut, la 2e modalite dans l'ordre (typiquement alphabetique) est
+    # retenue -- un choix arbitraire qui peut tomber du mauvais cote (ex. pour
+    # "Death"/"Survival", la 2e modalite alphabetique est "Survival", pas
+    # "Death"). Fixez CLASSE_POSITIVE explicitement ci-dessous des que la
+    # variable cible n'a pas ete verifiee : toute la section 19 (sensibilite,
+    # specificite, sens de la courbe ROC/AUC) en depend.
     CLASSE_POSITIVE <- levels(y_ml)[2]   # >>> A ADAPTER : classe d'interet clinique
     log_msg("Classes : ", paste(levels(y_ml), collapse = " / "),
-            " | classe positive : ", CLASSE_POSITIVE)
+            " | classe positive (par defaut, a verifier) : ", CLASSE_POSITIVE)
   }
 
   # --- 18.2 Partition train / test (stratifiee) -------------------------------
@@ -2299,9 +2331,17 @@ if (RUN_ML && exists("predictions") && exists("ml_model") && !is.null(ml_model))
 
     auc_val <- NA_real_
     if (has_pkg("pROC")) {
+      # CORRECTIF : `levels` doit etre c(controle, cas) = c(negatif, CLASSE_POSITIVE),
+      # PAS levels(predictions$observe) (l'ordre alphabetique du facteur). Tant que
+      # CLASSE_POSITIVE reste le defaut (2e niveau alphabetique, ligne 18.1), les deux
+      # coincident par hasard et tout semble correct -- mais des que CLASSE_POSITIVE est
+      # personnalise (ce que le commentaire ">>> A ADAPTER" invite justement a faire) sur
+      # une cible ou la classe positive N'EST PAS la 2e alphabetiquement, l'ancienne ligne
+      # inversait silencieusement l'AUC (ex. 0.85 rapporte comme 0.15) sans aucune erreur.
+      classe_negative <- setdiff(levels(predictions$observe), CLASSE_POSITIVE)
       roc_obj <- pROC::roc(response = predictions$observe,
                            predictor = predictions$probabilite,
-                           levels = levels(predictions$observe),
+                           levels = c(classe_negative, CLASSE_POSITIVE),
                            direction = "<", quiet = TRUE)
       auc_val <- as.numeric(pROC::auc(roc_obj))
       auc_ci  <- as.numeric(pROC::ci.auc(roc_obj))
@@ -2328,7 +2368,20 @@ if (RUN_ML && exists("predictions") && exists("ml_model") && !is.null(ml_model))
     rmse <- sqrt(mean((obs - pred)^2))
     mae  <- mean(abs(obs - pred))
     r2   <- 1 - sum((obs - pred)^2) / sum((obs - mean(obs))^2)
-    mape <- mean(abs((obs - pred) / obs), na.rm = TRUE) * 100
+    # CORRECTIF : le MAPE divise par la valeur observee -- une seule observation a 0
+    # (delta, biomarqueur au niveau de base, frequent en biologie) transformait
+    # silencieusement TOUT le MAPE en Inf, sans le moindre avertissement. On exclut
+    # ces observations du calcul et on avertit plutot que de renvoyer Inf sans le dire.
+    idx_non_nul <- which(obs != 0)
+    if (length(idx_non_nul) < length(obs)) {
+      log_msg("MAPE : ", length(obs) - length(idx_non_nul),
+              " observation(s) avec valeur observee = 0 exclue(s) (division par zero indefinie).")
+    }
+    mape <- if (length(idx_non_nul) > 0) {
+      mean(abs((obs[idx_non_nul] - pred[idx_non_nul]) / obs[idx_non_nul])) * 100
+    } else {
+      NA_real_
+    }
 
     metriques <- data.frame(
       metrique = c("RMSE", "MAE", "R2", "MAPE (%)"),

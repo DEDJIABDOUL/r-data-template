@@ -10,10 +10,47 @@
 # mg/dL) artificially dominates the principal axes.
 # ==============================================================================
 
+#' Drop zero-variance columns from a numeric matrix/data frame, with a message
+#'
+#' Internal helper shared by [run_pca()], [run_kmeans()] and
+#' [plot_kmeans_elbow()]. A constant column (e.g. a biomarker at floor/ceiling
+#' for the whole cohort, or a covariate that became invariant after
+#' subsetting) carries no information for PCA or clustering, but
+#' `stats::prcomp(scale. = TRUE)` errors on it ("cannot rescale a
+#' constant/zero column to unit variance") and `scale()` silently turns it
+#' into `NaN`, which then makes `stats::kmeans()` fail with an opaque
+#' "NA/NaN/Inf in foreign function call" — see the regression tests in
+#' `tests/testthat/test-models.R`. Dropping it up front (rather than
+#' crashing) mirrors the `variance > 0` filter already applied to omics data
+#' in [filter_low_expression()].
+#'
+#' @param mat A numeric matrix or data frame.
+#' @param context Short label used in the message (e.g. `"run_pca()"`), so
+#'   it is traceable to its caller.
+#'
+#' @return `mat` with constant columns removed.
+#' @keywords internal
+.drop_constant_columns <- function(mat, context = "") {
+  is_constant <- vapply(as.data.frame(mat), function(col) {
+    v <- stats::var(col, na.rm = TRUE)
+    !is.na(v) && v == 0
+  }, logical(1))
+  if (any(is_constant)) {
+    message("[", context, "] Dropping constant column(s) (zero variance, no ",
+            "information for PCA/clustering): ",
+            paste(names(is_constant)[is_constant], collapse = ", "))
+    mat <- mat[, !is_constant, drop = FALSE]
+  }
+  mat
+}
+
 #' Run a principal component analysis on numeric variables
 #'
 #' @param df A data frame of numeric columns (missing rows are dropped via
-#'   listwise deletion before the PCA).
+#'   listwise deletion before the PCA). When `scale = TRUE`, any remaining
+#'   constant (zero-variance) column is also dropped first, with a
+#'   `message()` naming it — otherwise `stats::prcomp(scale. = TRUE)` errors
+#'   outright, since a constant column cannot be rescaled to unit variance.
 #' @param center,scale Passed to `stats::prcomp()`. Default `TRUE`/`TRUE`.
 #'
 #' @return A list with `pca` (the `prcomp` object), `variance_table`
@@ -23,6 +60,7 @@
 run_pca <- function(df, center = TRUE, scale = TRUE) {
   idx <- which(stats::complete.cases(df))
   mat <- df[idx, , drop = FALSE]
+  if (isTRUE(scale)) mat <- .drop_constant_columns(mat, context = "run_pca()")
   pca <- stats::prcomp(mat, center = center, scale. = scale)
   var_exp <- (pca$sdev^2) / sum(pca$sdev^2)
 
@@ -113,7 +151,11 @@ plot_pca_variables <- function(pca_result, palette = default_palette()) {
 
 #' K-means clustering with an elbow-method helper
 #'
-#' @param mat A numeric matrix or data frame (will be scaled internally).
+#' @param mat A numeric matrix or data frame (will be scaled internally). Any
+#'   constant (zero-variance) column is dropped first, with a `message()`
+#'   naming it — `scale()` would otherwise silently turn it into `NaN`,
+#'   making `stats::kmeans()` fail with an opaque "NA/NaN/Inf in foreign
+#'   function call" instead of a message that points at the actual cause.
 #' @param k Number of clusters.
 #' @param seed Random seed.
 #' @param nstart Number of random starts for `stats::kmeans()`.
@@ -122,7 +164,8 @@ plot_pca_variables <- function(pca_result, palette = default_palette()) {
 #'   `cluster` (factor of cluster assignments).
 #' @export
 run_kmeans <- function(mat, k = 3, seed = 123, nstart = 25) {
-  mat_scaled <- scale(stats::na.omit(mat))
+  mat <- .drop_constant_columns(stats::na.omit(mat), context = "run_kmeans()")
+  mat_scaled <- scale(mat)
   set.seed(seed)
   km <- stats::kmeans(mat_scaled, centers = k, nstart = nstart)
   list(km = km, scaled_data = mat_scaled, cluster = factor(km$cluster))
@@ -131,6 +174,7 @@ run_kmeans <- function(mat, k = 3, seed = 123, nstart = 25) {
 #' Elbow plot: within-cluster inertia as a function of `k`
 #'
 #' @param mat A numeric matrix or data frame (will be scaled internally).
+#'   See [run_kmeans()] regarding constant columns.
 #' @param k_max Maximum number of clusters to try.
 #' @param seed Random seed.
 #' @param palette Colour vector, see [default_palette()].
@@ -138,7 +182,8 @@ run_kmeans <- function(mat, k = 3, seed = 123, nstart = 25) {
 #' @return A ggplot object.
 #' @export
 plot_kmeans_elbow <- function(mat, k_max = 8, seed = 123, palette = default_palette()) {
-  mat_scaled <- scale(stats::na.omit(mat))
+  mat <- .drop_constant_columns(stats::na.omit(mat), context = "plot_kmeans_elbow()")
+  mat_scaled <- scale(mat)
   set.seed(seed)
   inertie <- vapply(seq_len(k_max), function(k) {
     stats::kmeans(mat_scaled, centers = k, nstart = 25)$tot.withinss

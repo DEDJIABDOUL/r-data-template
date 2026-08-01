@@ -23,10 +23,36 @@ ggplot(data, aes(...))       # data + aesthetic mappings
 | `plot_numeric()`, `plot_categorical()` | Single-variable EDA | [`R/eda.R`](../R/eda.R) |
 | `plot_scatter()`, `plot_group_compare()`, `plot_cat_cat()` | Two-variable EDA | [`R/eda.R`](../R/eda.R) |
 | `plot_correlation_heatmap()`, `flag_multicollinearity()`, `plot_bar_error()` | Correlation / group summaries | [`R/visualization.R`](../R/visualization.R) |
+| `plot_bland_altman()` | Agreement between two measurement methods | [`R/visualization.R`](../R/visualization.R) |
+| `plot_waterfall()`, `plot_swimmer()` | Oncology: tumour response magnitude / timing | [`R/visualization.R`](../R/visualization.R) |
 | `plot_forest_or()` | Odds-ratio forest plot | [`R/multivariate.R`](../R/multivariate.R) |
 | `plot_pca_scree()`, `plot_pca_individuals()`, `plot_pca_variables()`, `plot_kmeans_elbow()` | Dimensionality reduction | [`R/dimensionality_reduction.R`](../R/dimensionality_reduction.R) |
-| `plot_roc_curve()`, `plot_confusion_matrix()`, `plot_regression_performance()` | Model evaluation | [`R/model_evaluation.R`](../R/model_evaluation.R) |
-| `plot_volcano()`, `plot_heatmap_de()` | Differential expression | [`R/genomic_analysis.R`](../R/genomic_analysis.R) |
+| `plot_roc_curve()`, `plot_confusion_matrix()`, `plot_calibration()`, `plot_regression_performance()` | Model evaluation | [`R/model_evaluation.R`](../R/model_evaluation.R) |
+| `plot_volcano()`, `plot_ma()`, `plot_pvalue_histogram()`, `plot_heatmap_de()` | Differential expression | [`R/genomic_analysis.R`](../R/genomic_analysis.R) |
+
+## Method comparison and oncology-trial plots
+
+```r
+plot_bland_altman(df, "method_A", "method_B")   # agreement, not correlation - see below
+
+plot_waterfall(df, id_var = "patient_id", response_var = "best_response_pct")
+plot_swimmer(df, id_var = "patient_id", duration_var = "months_on_treatment",
+            start_var = "months_since_enrolment", event_var = "outcome")
+```
+
+`plot_bland_altman()` answers a different question than a scatter plot/
+correlation coefficient: two methods can correlate at r > 0.99 while
+disagreeing badly in absolute terms (a constant or proportional bias). It
+plots the difference between two methods against their mean, with the bias
+and 95% limits of agreement (`bias +/- 1.96 SD`) as reference lines — the
+gold-standard approach for validating that a new measurement method agrees
+with a reference one.
+
+`plot_waterfall()`/`plot_swimmer()` are the two figures a reader expects in
+an oncology trial report: the waterfall plot shows each patient's best
+tumour response magnitude (RECIST-style thresholds by default: response
+<= -30%, progression >= +20%), the swimmer plot adds the timing/duration
+dimension the waterfall plot cannot show.
 
 ## Combining plots
 

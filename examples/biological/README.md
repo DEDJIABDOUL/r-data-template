@@ -41,7 +41,8 @@ false positive out of noise.
    by known condition) and `run_kmeans()` (unsupervised), so the
    unsupervised structure can be compared against the known experimental
    groups.
-7. **Report** — `generate_report()`.
+7. **Report** — `generate_report()` (plain text) and `generate_report_pdf()`
+   (PDF with the correlation heatmap and PCA individuals plot embedded).
 
 ## Run it
 

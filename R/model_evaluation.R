@@ -21,6 +21,28 @@
 #   R2   = proportion of variance explained
 # ==============================================================================
 
+#' Brier score for a classification model's predicted probabilities
+#'
+#' Mean squared difference between the predicted probability of
+#' `positive_class` and the actual outcome (1 if observed, 0 otherwise).
+#' Lower is better: `0` is perfect, `0.25` is what a coin-flip predictor
+#' (probability `0.5` for everyone) scores on a balanced outcome. Unlike
+#' AUC, which measures only discrimination (whether positives rank above
+#' negatives), the Brier score also penalises poor calibration — see
+#' [plot_calibration()].
+#'
+#' @param predictions Data frame with `observe`, `probabilite`, as produced
+#'   by [train_ml_model()].
+#' @param positive_class The positive class level (must match one of
+#'   `levels(predictions$observe)`).
+#'
+#' @return A single numeric value.
+#' @export
+brier_score <- function(predictions, positive_class) {
+  obs <- as.numeric(predictions$observe == positive_class)
+  mean((predictions$probabilite - obs)^2)
+}
+
 #' Evaluate a classification model's predictions
 #'
 #' @param predictions Data frame with `observe`, `predit`, `probabilite`
@@ -30,8 +52,10 @@
 #'   `levels(predictions$observe)`).
 #'
 #' @return A list with `confusion_matrix` (`caret::confusionMatrix` object),
-#'   `metrics` (data frame), `roc` (a `pROC::roc` object, if `pROC` is
-#'   available, else `NULL`).
+#'   `metrics` (data frame, including the Brier score - see
+#'   [brier_score()]/[plot_calibration()] for whether the predicted
+#'   probabilities themselves are trustworthy, not just their ranking),
+#'   `roc` (a `pROC::roc` object, if `pROC` is available, else `NULL`).
 #' @export
 evaluate_classification <- function(predictions, positive_class) {
   if (!has_pkg("caret")) stop("Package 'caret' is required.")
@@ -53,15 +77,83 @@ evaluate_classification <- function(predictions, positive_class) {
 
   metrics <- data.frame(
     metrique = c("Accuracy", "Kappa", "Sensitivity", "Specificity",
-                 "Precision (PPV)", "NPV", "F1", "Balanced Accuracy", "AUC"),
+                 "Precision (PPV)", "NPV", "F1", "Balanced Accuracy", "AUC", "Brier score"),
     valeur = round(c(
       cm$overall["Accuracy"], cm$overall["Kappa"],
       cm$byClass["Sensitivity"], cm$byClass["Specificity"],
       cm$byClass["Pos Pred Value"], cm$byClass["Neg Pred Value"],
-      cm$byClass["F1"], cm$byClass["Balanced Accuracy"], auc_val), 4),
+      cm$byClass["F1"], cm$byClass["Balanced Accuracy"], auc_val,
+      brier_score(predictions, positive_class)), 4),
     row.names = NULL)
 
   list(confusion_matrix = cm, metrics = metrics, roc = roc_obj)
+}
+
+#' Calibration plot for a classification model's predicted probabilities
+#'
+#' Discrimination (AUC) and calibration are different properties of a
+#' probabilistic classifier, and a model can have excellent AUC while being
+#' badly miscalibrated (e.g. systematically overconfident) — exactly what a
+#' ROC curve/AUC cannot show. For any model whose predicted probability will
+#' be read as a risk (a clinical risk score, a screening probability),
+#' calibration matters as much as discrimination (see the TRIPOD reporting
+#' guideline for clinical prediction models).
+#'
+#' Groups predictions into `n_bins` of (approximately) equal size by
+#' predicted probability, and plots the mean predicted probability against
+#' the observed event rate in each bin. A well-calibrated model's points
+#' fall on the diagonal; points consistently below it indicate
+#' over-confidence (predicted risk too high), consistently above indicate
+#' under-confidence.
+#'
+#' @param predictions Data frame with `observe`, `probabilite`, as produced
+#'   by [train_ml_model()].
+#' @param positive_class The positive class level (must match one of
+#'   `levels(predictions$observe)`).
+#' @param n_bins Target number of bins (by quantile of predicted
+#'   probability). Reduced automatically, with a `message()`, when there
+#'   aren't enough distinct predicted probabilities to form that many bins
+#'   (a small test set, or a model with few distinct outputs such as a
+#'   shallow tree) — `cut()` on duplicated quantile breaks would otherwise
+#'   error.
+#' @param palette Colour vector, see [default_palette()].
+#'
+#' @return A ggplot object.
+#' @export
+plot_calibration <- function(predictions, positive_class, n_bins = 10,
+                             palette = default_palette()) {
+  obs  <- as.numeric(predictions$observe == positive_class)
+  prob <- predictions$probabilite
+
+  breaks <- unique(stats::quantile(prob, probs = seq(0, 1, length.out = n_bins + 1),
+                                   na.rm = TRUE))
+  if (length(breaks) < 2) {
+    stop("All predicted probabilities are identical: a calibration plot needs ",
+         "more than one distinct predicted value.")
+  }
+  if (length(breaks) - 1 < n_bins) {
+    message("[plot_calibration] Only ", length(breaks) - 1, " distinct bin(s) could be ",
+            "formed (", n_bins, " requested) - too few distinct predicted probabilities. ",
+            "Using ", length(breaks) - 1, " bin(s) instead.")
+  }
+
+  bin <- cut(prob, breaks = breaks, include.lowest = TRUE)
+  d_bin <- data.frame(bin = bin, prob = prob, obs = obs)
+  agg <- stats::aggregate(cbind(prob, obs) ~ bin, data = d_bin, FUN = mean)
+  names(agg) <- c("bin", "prob_moyenne", "taux_observe")
+  agg$n <- as.integer(table(bin)[agg$bin])
+
+  ggplot2::ggplot(agg, ggplot2::aes(x = prob_moyenne, y = taux_observe)) +
+    ggplot2::geom_abline(slope = 1, intercept = 0, linetype = "dashed", colour = "grey50") +
+    ggplot2::geom_line(colour = palette[1]) +
+    ggplot2::geom_point(ggplot2::aes(size = n), colour = palette[1]) +
+    ggplot2::coord_equal(xlim = c(0, 1), ylim = c(0, 1)) +
+    ggplot2::labs(title = "Calibration plot",
+                  subtitle = paste0("Brier score = ",
+                                    round(brier_score(predictions, positive_class), 4),
+                                    " | dashed line = perfect calibration"),
+                  x = "Mean predicted probability (per bin)",
+                  y = paste0("Observed frequency of '", positive_class, "'"), size = "n per bin")
 }
 
 #' Evaluate a regression model's predictions
@@ -69,7 +161,13 @@ evaluate_classification <- function(predictions, positive_class) {
 #' @param predictions Data frame with `observe`, `predit`, as produced by
 #'   [train_ml_model()].
 #'
-#' @return A data frame with `RMSE`, `MAE`, `R2`, `MAPE (%)`.
+#' @return A data frame with `RMSE`, `MAE`, `R2`, `MAPE (%)`. MAPE is `NA`
+#'   when every observed value is exactly `0` (undefined: division by
+#'   zero), and is otherwise computed only over the non-zero observations,
+#'   with a `warning()` naming how many rows were excluded — MAPE divides by
+#'   the observed value, so a single `observe == 0` (a delta or biomarker at
+#'   baseline, common in biology) used to silently turn the whole metric
+#'   into `Inf` instead of raising any warning.
 #' @export
 evaluate_regression <- function(predictions) {
   obs <- as.numeric(predictions$observe)
@@ -77,7 +175,19 @@ evaluate_regression <- function(predictions) {
   rmse <- sqrt(mean((obs - pred)^2))
   mae  <- mean(abs(obs - pred))
   r2   <- 1 - sum((obs - pred)^2) / sum((obs - mean(obs))^2)
-  mape <- mean(abs((obs - pred) / obs), na.rm = TRUE) * 100
+
+  nonzero <- which(obs != 0)
+  n_excluded <- length(obs) - length(nonzero)
+  if (n_excluded > 0) {
+    warning(n_excluded, " observation(s) with observe == 0 excluded from MAPE ",
+            "(undefined: division by zero).", call. = FALSE)
+  }
+  mape <- if (length(nonzero) > 0) {
+    mean(abs((obs[nonzero] - pred[nonzero]) / obs[nonzero]), na.rm = TRUE) * 100
+  } else {
+    NA_real_
+  }
+
   data.frame(metrique = c("RMSE", "MAE", "R2", "MAPE (%)"),
              valeur = round(c(rmse, mae, r2, mape), 4))
 }

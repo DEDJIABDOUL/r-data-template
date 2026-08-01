@@ -70,17 +70,45 @@ sensitivity (fewer false negatives) at the cost of specificity.
 
 ```r
 ev <- evaluate_classification(ml$predictions, ml$positive_class)
-ev$metrics             # Accuracy, Kappa, Sensitivity, Specificity, PPV, NPV, F1, Balanced Accuracy, AUC
+ev$metrics             # Accuracy, Kappa, Sensitivity, Specificity, PPV, NPV, F1, Balanced Accuracy, AUC, Brier score
 ev$confusion_matrix     # caret::confusionMatrix object
 ev$roc                  # pROC::roc object (NULL if pROC isn't installed)
 
 plot_roc_curve(ev$roc)
 plot_confusion_matrix(ev$confusion_matrix)
+plot_calibration(ml$predictions, ml$positive_class)  # see "Discrimination vs calibration" below
 
 # Regression:
 evaluate_regression(ml$predictions)                # RMSE, MAE, R2, MAPE
 plot_regression_performance(ml$predictions)          # observed-vs-predicted + residuals
 ```
+
+### Discrimination vs calibration
+
+AUC/ROC measure **discrimination** only — whether a random positive scores
+higher than a random negative. A model can have excellent discrimination
+while being badly **miscalibrated** (e.g. a predicted 80% risk that only
+30% of such patients actually experience): the ROC curve cannot show this
+at all, which is exactly why the TRIPOD reporting guideline for clinical
+prediction models requires calibration to be assessed separately.
+
+```r
+brier_score(ml$predictions, ml$positive_class)   # 0 = perfect, 0.25 = coin-flip on a balanced outcome
+plot_calibration(ml$predictions, ml$positive_class, n_bins = 10)
+```
+
+`plot_calibration()` bins predictions by predicted probability and plots
+the mean predicted probability against the observed event rate per bin —
+points on the diagonal mean good calibration; points below it mean
+over-confidence, above it mean under-confidence. `n_bins` is reduced
+automatically (with a `message()`) when there aren't enough distinct
+predicted probabilities to fill that many bins.
+
+MAPE divides by the observed value, so it is undefined whenever `observe ==
+0` (a delta or biomarker at baseline, common in biology). `evaluate_regression()`
+excludes those rows from the MAPE calculation specifically (RMSE/MAE/R2 still
+use every row) and raises a `warning()` naming how many were excluded; MAPE is
+`NA` if every observed value is `0`.
 
 ### Reading the classification metrics
 

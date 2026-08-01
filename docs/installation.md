@@ -57,7 +57,7 @@ with `requireNamespace()` and installs only what's missing
 install.packages(c("dplyr", "tidyr", "readr", "stringr", "purrr", "tibble",
                    "janitor", "ggplot2", "scales", "patchwork", "RColorBrewer",
                    "rstatix", "broom", "car", "caret", "pROC", "survival",
-                   "survminer", "readxl", "DBI"))
+                   "survminer", "readxl", "DBI", "knitr"))
 
 # Bioconductor, only if you will run the genomics module (RUN_OMICS <- TRUE):
 install.packages("BiocManager")
@@ -78,6 +78,12 @@ instead, or pre-installing binaries for your platform.
 > anywhere. It was removed after we observed it pulling in a very large
 > transitive dependency chain (a full Bayesian-modelling toolchain) on some
 > mirrors. Add it back explicitly if you need its extra functionality.
+
+> `knitr` was already an incidental dependency (it builds
+> `vignettes/introduction.Rmd`), but is now used directly by
+> [`print_table()`](../R/utils.R) (`R/utils.R`) for readable console table
+> output — see [`docs/statistics.md`](statistics.md#printing-tables-in-the-console).
+> Without it, `print_table()` falls back to `print(x, row.names = FALSE)`.
 
 ## 6. Verify the install
 

@@ -15,7 +15,7 @@
 # ==============================================================================
 
 .r_data_modules <- c(
-  "utils.R",                     # generic helpers (%||%, check_var, detect_var_types, ...)
+  "utils.R",                     # generic helpers (%||%, check_var, print_table(), ...)
   "config.R",                    # default_config(), default_palette(), theme_projet()
   "packages.R",                  # ensure_packages(), has_pkg(), package_groups()
   "import.R",                    # import_csv/excel/sql/rds/demo, import_data(), import_multi()
@@ -27,14 +27,14 @@
   "transformation.R",            # discretize_numeric(), log_transform()
   "eda.R",                       # explore_data(), plot_numeric/categorical/scatter/...
   "statistics.R",                # describe_numeric/categorical, test_*, run_statistical_tests()
-  "visualization.R",             # plot_correlation_heatmap(), flag_multicollinearity(), ...
+  "visualization.R",             # plot_correlation_heatmap(), plot_bland_altman/waterfall/swimmer
   "multivariate.R",              # fit_logistic_model(), odds_ratio_table(), fit_linear_model()
   "dimensionality_reduction.R",  # run_pca(), plot_pca_*(), run_kmeans(), plot_kmeans_elbow()
   "machine_learning.R",          # train_ml_model(), plot_variable_importance()
-  "model_evaluation.R",          # evaluate_classification/regression, plot_roc_curve(), ...
+  "model_evaluation.R",          # evaluate_classification/regression, brier_score(), calibration
   "survival_analysis.R",         # fit_kaplan_meier(), fit_cox_model(), ...
-  "genomic_analysis.R",          # filter_low_expression(), differential_expression(), ...
-  "export.R"                     # save_plot(), save_table(), generate_report()
+  "genomic_analysis.R",          # filter_low_expression(), differential_expression(), plot_ma()
+  "export.R"                     # save_plot(), save_table(), generate_report/_pdf()
 )
 
 .r_data_find_self <- function() {

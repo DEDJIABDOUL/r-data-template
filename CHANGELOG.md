@@ -7,6 +7,133 @@ first tagged release, `v1.0.1`.
 
 ## [Unreleased]
 
+### Added
+- `print_table()` (`R/utils.R`): prints a data frame as a clean, aligned
+  console table via `knitr::kable(format = "simple")` — the plain-text
+  table layout meant for terminal output, not `kable()`'s Markdown-pipe
+  default meant for a rendered document — falling back to
+  `print(x, row.names = FALSE)` when `knitr` isn't installed. `knitr` was
+  already an incidental dependency (it builds
+  `vignettes/introduction.Rmd`) but is now declared explicitly under
+  `package_groups()$reporting` (`R/packages.R`). Wired into
+  `examples/medical/analysis.R` and `examples/biological/analysis.R` for
+  the statistical-tests, outliers, QC and model-metrics tables. See
+  [`docs/statistics.md`](docs/statistics.md#printing-tables-in-the-console).
+- Six new plotting functions, closing gaps identified while comparing this
+  project's genomic/clinical visualisations against common practice in
+  published papers:
+  - `plot_ma()`, `plot_pvalue_histogram()` (`R/genomic_analysis.R`): a
+    volcano plot alone cannot show whether significant genes are
+    concentrated among weakly-expressed features (MA-plot), or whether the
+    underlying statistical model looks well-specified (p-value histogram —
+    should be near-uniform with a spike near 0). `differential_expression()`
+    now also returns `AveExpr` on its no-limma fallback path (previously
+    only the `limma` path provided it), so `plot_ma()` works either way.
+    Wired into `examples/genomic/analysis.R`. See
+    [`docs/genomic_data.md`](docs/genomic_data.md).
+  - `brier_score()`, `plot_calibration()` (`R/model_evaluation.R`): AUC/ROC
+    measure discrimination only: a model can rank patients correctly while
+    reporting systematically over/under-confident probabilities. The Brier
+    score is now included in `evaluate_classification()$metrics`, and
+    `plot_calibration()` bins predictions by predicted probability against
+    the observed event rate, with the diagonal as the perfect-calibration
+    reference (required alongside ROC/AUC by the TRIPOD reporting
+    guideline for clinical prediction models). Wired into
+    `examples/medical/analysis.R`. See
+    [`docs/machine_learning.md`](docs/machine_learning.md).
+  - `plot_bland_altman()`, `plot_waterfall()`, `plot_swimmer()`
+    (`R/visualization.R`): general-purpose method-agreement plot (are two
+    measurement methods interchangeable, not just correlated?) and the two
+    standard oncology-trial figures for tumour response (magnitude and
+    timing/duration respectively). See
+    [`docs/visualization.md`](docs/visualization.md).
+- `generate_report_pdf()` (`R/export.R`): PDF counterpart of
+  `generate_report()` — the same summary content (now built once, by the
+  shared internal `.build_report_sections()`, so the two formats cannot
+  drift apart) plus the analysis's key `ggplot` figures embedded as full
+  pages. Uses only `grDevices`/`graphics` (no `rmarkdown`/pandoc/LaTeX), so
+  it needs nothing beyond what every plotting function already requires.
+  Wired into all three `examples/*/analysis.R`. See
+  [`docs/reproducibility.md`](docs/reproducibility.md).
+- `test_numeric_by_group()`/`run_statistical_tests()`: a `note` column that
+  surfaces any non-obvious automated decision instead of leaving it silent
+  — a zero-variance group, a sample too large for Shapiro-Wilk, or a
+  Cramer's V computed under small expected counts. New
+  `large_n_parametric` argument (default `TRUE`): a group larger than 5000
+  observations (where Shapiro-Wilk no longer applies) is now assumed
+  normal via the Central Limit Theorem instead of silently defaulting to a
+  non-parametric test solely because the test is inapplicable at that
+  sample size. See [`docs/statistics.md`](docs/statistics.md).
+- `tests/testthat/test-export.R`, `tests/testthat/test-model_evaluation.R`:
+  first direct test coverage for `generate_report()`/`generate_report_pdf()`
+  and `evaluate_regression()` (previously untested).
+
+### Fixed
+- **`check_normality()` crashed the entire statistical-tests batch on a
+  single zero-variance group.** `stats::shapiro.test()` errors ("all 'x'
+  values are identical") instead of returning a p-value on constant input
+  — a realistic case in biology/medicine (a biomarker below the detection
+  limit for an entire arm, a dose fixed at 0 in a placebo arm). Uncaught,
+  this propagated out of `test_numeric_by_group()` and aborted
+  `run_statistical_tests()` for every variable, not just the offending one.
+  Fixed in both `R/statistics.R` and the equivalent code in
+  `templates/analyse_donnees_template.R` (section 14.1): a constant vector
+  now returns `NA` (normality undefined, not rejected), with a `tryCatch()`
+  as defense in depth.
+- **The single-file template silently inverted AUC/ROC direction as soon as
+  `CLASSE_POSITIVE` was customised** (section 19, `pROC::roc()`). The
+  underlying bug — deriving `levels` from the factor's own alphabetical
+  order instead of from the chosen positive class — was already fixed in
+  `R/model_evaluation.R` (see the `v1.0.1` entry above) but never
+  backported to the template, which still used the pre-fix pattern. Since
+  `CLASSE_POSITIVE` only ever equalled the alphabetically-second level by
+  construction, the bug was latent until a user followed the template's own
+  `>>> A ADAPTER` instruction to customise it: with a target coded
+  `"Death"`/`"Survival"`, a genuinely excellent model (AUC = 0.85) was
+  reported as AUC = 0.15. Fixed by deriving `levels = c(negative,
+  CLASSE_POSITIVE)`, matching `R/model_evaluation.R`.
+- **`run_pca()`/`run_kmeans()`/`plot_kmeans_elbow()` crashed on any
+  constant (zero-variance) column** — `stats::prcomp(scale. = TRUE)` errors
+  outright, and `scale()` silently turns it into `NaN`, which then makes
+  `stats::kmeans()` fail with an opaque "NA/NaN/Inf in foreign function
+  call" that points at no identifiable cause. Both `R/dimensionality_reduction.R`
+  and the equivalent code in `templates/analyse_donnees_template.R`
+  (section 17) now drop constant columns first, with a `message()` naming
+  them — mirroring the `variance > 0` filter already applied to omics data
+  in `filter_low_expression()`.
+- **`evaluate_regression()`'s MAPE became `Inf` on a single `observe == 0`**
+  (a delta or biomarker at baseline, common in biology), silently
+  contaminating the whole metrics table. Now excludes those rows from the
+  MAPE calculation specifically (RMSE/MAE/R2 unaffected) and raises a
+  `warning()` naming how many rows were excluded; `NA` if every observed
+  value is `0`. Fixed in both `R/model_evaluation.R` and the template
+  (section 19).
+- **`describe_numeric()`'s `cv_pct` produced nonsensical values (e.g.
+  `-374%`) for any variable whose mean is at or below zero** (deltas,
+  log-ratios, change scores — common in biology), silently included in
+  every descriptive ("Table 1") output. The coefficient of variation is
+  only meaningful for ratio-scale, strictly positive quantities; `cv_pct`
+  is now `NA` when the mean isn't strictly positive. Fixed in both
+  `R/statistics.R` and the template (section 12.1).
+- **`test_categorical_association()`'s Cramer's V used the same chi-squared
+  statistic regardless of whether Fisher's exact test was used** because
+  expected counts were too small for the chi-squared approximation —
+  exactly the regime where that approximation is least reliable. V is now
+  always computed from the *uncorrected* chi-squared statistic (Yates'
+  continuity correction is p-value-specific, not part of the effect-size
+  formula) and flagged via the new `note` column when Fisher's test was
+  used, instead of being reported with unwarranted confidence.
+- **`fit_logistic_model(select_aic = TRUE)` could compare AIC values
+  computed on different samples.** `stats::step()` compares the AIC of
+  models with different covariates; if those covariates have
+  non-overlapping missingness, `glm()`'s default complete-case handling
+  silently refits each candidate on a *different* subset — dropping a
+  genuinely relevant predictor can look artificially better simply because
+  doing so recovers the rows only it was missing on (see `?step`).
+  `fit_logistic_model()` now restricts to one common complete-case subset
+  (`target_var` + `predictors`) up front, with a `message()` when rows are
+  dropped, so every candidate model in the search is fit on the same N.
+
 ## [1.0.1] - 2026-07-28
 
 ### Added

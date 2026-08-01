@@ -42,7 +42,7 @@ cat("Raw data:", nrow(data_raw), "rows x", ncol(data_raw), "columns\n")
 section("2. Quality control")
 qc <- quality_control(data_raw, bounds = list(age = c(0, 120), trestbps = c(50, 250),
                                               chol = c(50, 700), thalach = c(50, 250)))
-print(subset(qc$constantes, statut != "OK"))
+print_table(subset(qc$constantes, statut != "OK"))
 save_table(qc$manquants, "02_qc_missing", dirs)
 
 # ------------------------------------------------------------------------------
@@ -90,7 +90,7 @@ save_table(desc_num, "04_descriptive_numeric_by_target", dirs)
 # ------------------------------------------------------------------------------
 section("5. Statistical tests")
 tests_results <- run_statistical_tests(data_clean, NUM_VARS, CAT_VARS, "target")
-print(tests_results[, c("variable", "test", "p_value_f", "p_ajustee_f", "significatif")])
+print_table(tests_results[, c("variable", "test", "p_value_f", "p_ajustee_f", "significatif")])
 save_table(tests_results, "05_statistical_tests", dirs)
 
 # ------------------------------------------------------------------------------
@@ -113,9 +113,12 @@ ml_data <- data_clean[stats::complete.cases(data_clean), , drop = FALSE]
 ml <- train_ml_model(ml_data, "target", problem_type = "classification",
                      method = "logistic", positive_class = "Yes", seed = SEED)
 
+p_roc <- NULL
+p_cm  <- NULL
+p_cal <- NULL
 if (!is.null(ml$model)) {
   ev <- evaluate_classification(ml$predictions, ml$positive_class)
-  print(ev$metrics)
+  print_table(ev$metrics)
   save_table(ev$metrics, "07_performance_metrics", dirs)
 
   if (!is.null(ev$roc)) {
@@ -124,17 +127,35 @@ if (!is.null(ml$model)) {
   }
   p_cm <- plot_confusion_matrix(ev$confusion_matrix)
   save_plot(p_cm, "07_confusion_matrix", dirs, width = 7, height = 6)
+
+  # Discrimination (AUC/ROC) is not the same property as calibration: a model
+  # can rank patients correctly yet report systematically over/under-confident
+  # probabilities. Always check both before treating a predicted probability
+  # as a clinical risk (see docs/machine_learning.md).
+  p_cal <- plot_calibration(ml$predictions, ml$positive_class)
+  save_plot(p_cal, "07_calibration_plot", dirs, width = 7, height = 7)
 }
 
 # ------------------------------------------------------------------------------
-# 8. Report
+# 8. Report (plain text + PDF)
 # ------------------------------------------------------------------------------
 section("8. Summary report")
+report_metrics <- if (!is.null(ml$model)) ev$metrics else NULL
 generate_report(file.path(dirs$reports, "summary_report.txt"),
                 project_name = "Medical example - Heart Disease",
                 data_type = "medical", data_source = "demo (UCI Heart Disease)",
                 seed = SEED, data_raw = data_raw, data_final = data_clean,
-                tests_results = tests_results,
-                metrics = if (!is.null(ml$model)) ev$metrics else NULL)
+                tests_results = tests_results, metrics = report_metrics)
+
+generate_report_pdf(file.path(dirs$reports, "summary_report.pdf"),
+                   project_name = "Medical example - Heart Disease",
+                   data_type = "medical", data_source = "demo (UCI Heart Disease)",
+                   seed = SEED, data_raw = data_raw, data_final = data_clean,
+                   tests_results = tests_results, metrics = report_metrics,
+                   figures = list("Age by outcome" = p_age_by_target,
+                                  "Adjusted odds ratios" = p_forest,
+                                  "ROC curve" = p_roc,
+                                  "Confusion matrix" = p_cm,
+                                  "Calibration plot" = p_cal))
 
 cat("\nDone. Results written to:", normalizePath(dirs$root), "\n")

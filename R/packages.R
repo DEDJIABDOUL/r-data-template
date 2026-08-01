@@ -91,7 +91,7 @@ has_pkg <- function(p) all(vapply(p, requireNamespace, logical(1), quietly = TRU
 #' `interpret_d()`, CI on eta-squared).
 #'
 #' @return A named list of character vectors, one per functional category
-#'   (`core`, `viz`, `import`, `stats`, `ml`, `biostat`, `bioc`).
+#'   (`core`, `viz`, `import`, `stats`, `ml`, `biostat`, `bioc`, `reporting`).
 #' @export
 package_groups <- function() {
   list(
@@ -101,6 +101,11 @@ package_groups <- function() {
     stats  = c("rstatix", "broom", "car"),
     ml     = c("caret", "pROC"),
     biostat = c("survival", "survminer"),
-    bioc    = c("limma")
+    bioc    = c("limma"),
+    # 'knitr' is already an incidental dependency of this project (it builds
+    # vignettes/introduction.Rmd), but was never declared as something the
+    # R/ modules themselves use - see print_table() in R/utils.R, which
+    # relies on it for readable console table output.
+    reporting = c("knitr")
   )
 }
